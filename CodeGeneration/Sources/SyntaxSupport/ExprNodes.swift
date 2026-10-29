@@ -187,6 +187,26 @@ public let EXPR_NODES: [Node] = [
   ),
 
   Node(
+    kind: .nowaitExpr,
+    base: .expr,
+    experimentalFeature: .onewayCalls,
+    nameForDiagnostics: "'nowait' expression",
+    documentation: """
+      A `nowait` call, a fire-and-forget alternative to `await`.
+      """,
+    children: [
+      Child(
+        name: "nowaitKeyword",
+        kind: .token(choices: [.keyword(.nowait)])
+      ),
+      Child(
+        name: "expression",
+        kind: .node(kind: .expr)
+      ),
+    ]
+  ),
+
+  Node(
     kind: .unsafeExpr,
     base: .expr,
     nameForDiagnostics: "'unsafe' expression",

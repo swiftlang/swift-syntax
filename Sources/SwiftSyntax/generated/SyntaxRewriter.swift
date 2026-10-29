@@ -1456,6 +1456,14 @@ open class SyntaxRewriter {
     return NonisolatedTypeSpecifierSyntax(unsafeCasting: visitChildren(node._syntaxNode))
   }
 
+  /// Visit a `NowaitExprSyntax`.
+  ///   - Parameter node: the node that is being visited
+  ///   - Returns: the rewritten node
+  @_spi(ExperimentalLanguageFeatures)
+  open func visit(_ node: NowaitExprSyntax) -> ExprSyntax {
+    return ExprSyntax(NowaitExprSyntax(unsafeCasting: visitChildren(node._syntaxNode)))
+  }
+
   /// Visit a ``ObjCSelectorPieceListSyntax``.
   ///   - Parameter node: the node that is being visited
   ///   - Returns: the rewritten node
@@ -3173,6 +3181,11 @@ open class SyntaxRewriter {
   }
 
   @inline(never)
+  private func visitNowaitExprSyntaxImpl(_ node: Syntax) -> Syntax {
+    Syntax(visit(NowaitExprSyntax(unsafeCasting: node)))
+  }
+
+  @inline(never)
   private func visitObjCSelectorPieceListSyntaxImpl(_ node: Syntax) -> Syntax {
     Syntax(visit(ObjCSelectorPieceListSyntax(unsafeCasting: node)))
   }
@@ -4094,6 +4107,8 @@ open class SyntaxRewriter {
       return self.visitNonisolatedSpecifierArgumentSyntaxImpl(_:)
     case .nonisolatedTypeSpecifier:
       return self.visitNonisolatedTypeSpecifierSyntaxImpl(_:)
+    case .nowaitExpr:
+      return self.visitNowaitExprSyntaxImpl(_:)
     case .objCSelectorPieceList:
       return self.visitObjCSelectorPieceListSyntaxImpl(_:)
     case .objCSelectorPiece:
@@ -4692,6 +4707,8 @@ open class SyntaxRewriter {
       return visitNonisolatedSpecifierArgumentSyntaxImpl(node)
     case .nonisolatedTypeSpecifier:
       return visitNonisolatedTypeSpecifierSyntaxImpl(node)
+    case .nowaitExpr:
+      return visitNowaitExprSyntaxImpl(node)
     case .objCSelectorPieceList:
       return visitObjCSelectorPieceListSyntaxImpl(node)
     case .objCSelectorPiece:

@@ -543,6 +543,31 @@ extension Parser {
         )
       )
 
+    case (.nowait, let handle)?:
+      // 'nowait' is a common identifier, so only treat it as a keyword when it
+      // is followed by an expression on the same line, e.g. 'nowait x.f()' or
+      // 'nowait (a ?? b).f()', but not 'nowait(x)', 'nowait.f()', or 'nowait = 1'
+      if !atContextualKeywordPrefixedSyntax(exprFlavor: flavor)
+        && !(self.peek().rawTokenKind == .leftParen
+          && !self.peek().isAtStartOfLine
+          && (self.peek().leadingTriviaByteLength + self.currentToken.trailingTriviaByteLength) != 0)
+      {
+        break
+      }
+
+      let nowaitTok = self.eat(handle)
+      let sub = self.parseSequenceExpressionElement(
+        flavor: flavor,
+        pattern: pattern
+      )
+      return RawExprSyntax(
+        RawNowaitExprSyntax(
+          nowaitKeyword: nowaitTok,
+          expression: sub,
+          arena: self.arena
+        )
+      )
+
     case (._borrow, let handle)?:
       assert(self.languageFeatures.contains(.oldOwnershipOperatorSpellings))
       fallthrough

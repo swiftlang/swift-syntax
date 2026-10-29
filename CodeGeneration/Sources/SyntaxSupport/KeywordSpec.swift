@@ -213,6 +213,7 @@ public enum Keyword: CaseIterable {
   case nonisolated
   case nonmutating
   case nonsending
+  case nowait
   case objc
   case obsoleted
   case of
@@ -566,6 +567,8 @@ public enum Keyword: CaseIterable {
       return KeywordSpec("nonmutating")
     case .nonsending:
       return KeywordSpec("nonsending")
+    case .nowait:
+      return KeywordSpec("nowait", experimentalFeature: .onewayCalls)
     case .objc:
       return KeywordSpec("objc")
     case .obsoleted:

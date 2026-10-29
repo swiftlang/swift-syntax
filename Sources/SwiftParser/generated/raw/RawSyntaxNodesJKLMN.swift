@@ -2973,3 +2973,69 @@ struct RawNonisolatedTypeSpecifierSyntax: RawSyntaxNodeProtocol {
     layoutView.unexpectedSlot(at: 2).map(RawUnexpectedNodesSyntax.init(raw:))
   }
 }
+
+struct RawNowaitExprSyntax: RawExprSyntaxNodeProtocol {
+  var layoutView: RawSyntaxLayoutView {
+    return raw.layoutView!
+  }
+
+  static func isKindOf(_ raw: RawSyntax) -> Bool {
+    return raw.kind == .nowaitExpr
+  }
+
+  var raw: RawSyntax
+
+  init(raw: RawSyntax) {
+    precondition(Self.isKindOf(raw))
+    self.raw = raw
+  }
+
+  private init(unchecked raw: RawSyntax) {
+    self.raw = raw
+  }
+
+  init?(_ other: some RawSyntaxNodeProtocol) {
+    guard Self.isKindOf(other.raw) else {
+      return nil
+    }
+    self.init(unchecked: other.raw)
+  }
+
+  init(
+    _ unexpectedBeforeNowaitKeyword: RawUnexpectedNodesSyntax? = nil,
+    nowaitKeyword: RawTokenSyntax,
+    _ unexpectedBetweenNowaitKeywordAndExpression: RawUnexpectedNodesSyntax? = nil,
+    expression: some RawExprSyntaxNodeProtocol,
+    _ unexpectedAfterExpression: RawUnexpectedNodesSyntax? = nil,
+    arena: __shared RawSyntaxArena
+  ) {
+    self.init(unchecked: RawSyntax.makeNowaitExpr(
+      unexpectedBeforeNowaitKeyword?.raw,
+      nowaitKeyword: nowaitKeyword.raw,
+      unexpectedBetweenNowaitKeywordAndExpression?.raw,
+      expression: expression.raw,
+      unexpectedAfterExpression?.raw,
+      arena: arena
+    ))
+  }
+
+  var unexpectedBeforeNowaitKeyword: RawUnexpectedNodesSyntax? {
+    layoutView.unexpectedSlot(at: 0).map(RawUnexpectedNodesSyntax.init(raw:))
+  }
+
+  var nowaitKeyword: RawTokenSyntax {
+    layoutView.realChild(at: 0).map(RawTokenSyntax.init(raw:))!
+  }
+
+  var unexpectedBetweenNowaitKeywordAndExpression: RawUnexpectedNodesSyntax? {
+    layoutView.unexpectedSlot(at: 1).map(RawUnexpectedNodesSyntax.init(raw:))
+  }
+
+  var expression: RawExprSyntax {
+    layoutView.realChild(at: 1).map(RawExprSyntax.init(raw:))!
+  }
+
+  var unexpectedAfterExpression: RawUnexpectedNodesSyntax? {
+    layoutView.unexpectedSlot(at: 2).map(RawUnexpectedNodesSyntax.init(raw:))
+  }
+}

@@ -300,6 +300,8 @@ extension SyntaxKind {
       return "trailing closure"
     case .nonisolatedTypeSpecifier:
       return "'nonisolated' specifier"
+    case .nowaitExpr:
+      return "'nowait' expression"
     case .objCSelectorPieceList:
       return "Objective-C selector"
     case .objCSelectorPiece:

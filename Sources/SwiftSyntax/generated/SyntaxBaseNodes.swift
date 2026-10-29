@@ -543,7 +543,7 @@ public struct ExprSyntax: ExprSyntaxProtocol, SyntaxHashable {
 
   static func isKindOf(_ kind: SyntaxKind) -> Bool {
     switch kind {
-    case .arrayExpr, .arrowExpr, .asExpr, .assignmentExpr, .awaitExpr, .binaryOperatorExpr, .booleanLiteralExpr, .borrowExpr, ._canImportExpr, ._canImportVersionInfo, .closureExpr, .consumeExpr, .copyExpr, .declReferenceExpr, .dictionaryExpr, .discardAssignmentExpr, .doExpr, .editorPlaceholderExpr, .floatLiteralExpr, .forceUnwrapExpr, .functionCallExpr, .genericSpecializationExpr, .ifExpr, .inOutExpr, .infixOperatorExpr, .integerLiteralExpr, .isExpr, .keyPathExpr, .macroExpansionExpr, .memberAccessExpr, .missingExpr, .nilLiteralExpr, .optionalChainingExpr, .packElementExpr, .packExpansionExpr, .patternExpr, .postfixIfConfigExpr, .postfixOperatorExpr, .prefixOperatorExpr, .regexLiteralExpr, .sequenceExpr, .simpleStringLiteralExpr, .stringLiteralExpr, .subscriptCallExpr, .superExpr, .switchExpr, .ternaryExpr, .tryExpr, .tupleExpr, .typeExpr, .unresolvedAsExpr, .unresolvedIsExpr, .unresolvedTernaryExpr, .unsafeExpr:
+    case .arrayExpr, .arrowExpr, .asExpr, .assignmentExpr, .awaitExpr, .binaryOperatorExpr, .booleanLiteralExpr, .borrowExpr, ._canImportExpr, ._canImportVersionInfo, .closureExpr, .consumeExpr, .copyExpr, .declReferenceExpr, .dictionaryExpr, .discardAssignmentExpr, .doExpr, .editorPlaceholderExpr, .floatLiteralExpr, .forceUnwrapExpr, .functionCallExpr, .genericSpecializationExpr, .ifExpr, .inOutExpr, .infixOperatorExpr, .integerLiteralExpr, .isExpr, .keyPathExpr, .macroExpansionExpr, .memberAccessExpr, .missingExpr, .nilLiteralExpr, .nowaitExpr, .optionalChainingExpr, .packElementExpr, .packExpansionExpr, .patternExpr, .postfixIfConfigExpr, .postfixOperatorExpr, .prefixOperatorExpr, .regexLiteralExpr, .sequenceExpr, .simpleStringLiteralExpr, .stringLiteralExpr, .subscriptCallExpr, .superExpr, .switchExpr, .ternaryExpr, .tryExpr, .tupleExpr, .typeExpr, .unresolvedAsExpr, .unresolvedIsExpr, .unresolvedTernaryExpr, .unsafeExpr:
       return true
     default:
       return false
@@ -643,6 +643,7 @@ public func asProtocol(_: ExprSyntaxProtocol.Protocol) -> ExprSyntaxProtocol {
       .node(MemberAccessExprSyntax.self),
       .node(MissingExprSyntax.self),
       .node(NilLiteralExprSyntax.self),
+      .node(NowaitExprSyntax.self),
       .node(OptionalChainingExprSyntax.self),
       .node(PackElementExprSyntax.self),
       .node(PackExpansionExprSyntax.self),
@@ -1812,6 +1813,7 @@ extension Syntax {
       .node(NilLiteralExprSyntax.self),
       .node(NonisolatedSpecifierArgumentSyntax.self),
       .node(NonisolatedTypeSpecifierSyntax.self),
+      .node(NowaitExprSyntax.self),
       .node(ObjCSelectorPieceListSyntax.self),
       .node(ObjCSelectorPieceSyntax.self),
       .node(OperatorDeclSyntax.self),

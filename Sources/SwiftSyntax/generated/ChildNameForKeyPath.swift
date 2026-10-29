@@ -2462,6 +2462,16 @@ public func childName(_ keyPath: AnyKeyPath) -> String? {
     return "argument"
   case \NonisolatedTypeSpecifierSyntax.unexpectedAfterArgument:
     return "unexpectedAfterArgument"
+  case \NowaitExprSyntax.unexpectedBeforeNowaitKeyword:
+    return "unexpectedBeforeNowaitKeyword"
+  case \NowaitExprSyntax.nowaitKeyword:
+    return "nowaitKeyword"
+  case \NowaitExprSyntax.unexpectedBetweenNowaitKeywordAndExpression:
+    return "unexpectedBetweenNowaitKeywordAndExpression"
+  case \NowaitExprSyntax.expression:
+    return "expression"
+  case \NowaitExprSyntax.unexpectedAfterExpression:
+    return "unexpectedAfterExpression"
   case \ObjCSelectorPieceSyntax.unexpectedBeforeName:
     return "unexpectedBeforeName"
   case \ObjCSelectorPieceSyntax.name:

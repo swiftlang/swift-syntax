@@ -707,6 +707,19 @@ public class ParseDiagnosticsGenerator: SyntaxAnyVisitor {
         handledNodes: [unexpected.id]
       )
     }
+    // `P & inout Q`: a parameter specifier is not part of a composition.
+    if let unexpected = node.unexpectedBeforeType,
+      let specifier = unexpected.onlyPresentToken(where: {
+        SimpleTypeSpecifierSyntax.SpecifierOptions(token: $0) != nil
+      })
+    {
+      addDiagnostic(
+        specifier,
+        SpecifierOnlyOnParameters(specifier: specifier),
+        fixIts: [FixIt(message: RemoveNodesFixIt(unexpected), changes: .makeMissing(unexpected))],
+        handledNodes: [unexpected.id]
+      )
+    }
     return .visitChildren
   }
 

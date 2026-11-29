@@ -590,6 +590,14 @@ public struct OpaqueMidComposition: ParserError {
   }
 }
 
+public struct SpecifierOnlyOnParameters: ParserError {
+  public let specifier: TokenSyntax
+
+  public var message: String {
+    return "'\(specifier.text)' may only be used on parameters"
+  }
+}
+
 public struct SpaceSeparatedIdentifiersError: ParserError {
   public let firstToken: TokenSyntax
   public let additionalTokens: [TokenSyntax]

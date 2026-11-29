@@ -234,6 +234,18 @@ final class AttributeTests: ParserTestCase {
     )
   }
 
+  func testSpecializeExportedNotBoolean() {
+    assertParse(
+      """
+      @_specialize(exported: 1️⃣yes, where T == Int)
+      func foo<T>(_ t: T) {}
+      """,
+      diagnostics: [
+        DiagnosticSpec(message: "expected 'true' or 'false' after 'exported:'")
+      ]
+    )
+  }
+
   func testSpecializeWithAvailability() {
     assertParse(
       """

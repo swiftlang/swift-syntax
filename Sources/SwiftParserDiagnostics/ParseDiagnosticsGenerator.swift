@@ -1818,6 +1818,21 @@ public class ParseDiagnosticsGenerator: SyntaxAnyVisitor {
       )
     }
 
+    // `exported: yes`: say what the value may be, rather than naming the
+    // placeholder 'false' the parser inserted.
+    if node.label.tokenKind == .keyword(.exported), node.value.isMissing {
+      var handledNodes = [node.value.id]
+      if let unexpected = node.unexpectedBetweenColonAndValue {
+        handledNodes.append(unexpected.id)
+      }
+      if let attribute = node.ancestorOrSelf(mapping: { $0.as(AttributeSyntax.self) }),
+        let unexpected = attribute.unexpectedBetweenArgumentsAndRightParen
+      {
+        handledNodes.append(unexpected.id)
+      }
+      addDiagnostic(node.value, .expectedBooleanAfterExported, handledNodes: handledNodes)
+    }
+
     return .visitChildren
   }
 

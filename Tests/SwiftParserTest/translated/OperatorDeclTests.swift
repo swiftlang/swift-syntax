@@ -193,6 +193,30 @@ final class OperatorDeclTests: ParserTestCase {
     )
   }
 
+  func testOperatorDeclMissingFixityOnLaterLine() {
+    // The missing fixity is diagnosed at the 'operator' keyword, not at the end
+    // of the previous line.
+    assertParse(
+      """
+      postfix operator ++**+ : A
+      1️⃣operator +*++* : A
+      """,
+      diagnostics: [
+        DiagnosticSpec(
+          message: "operator must be declared as 'prefix', 'postfix', or 'infix'",
+          fixIts: ["insert 'prefix'", "insert 'infix'", "insert 'postfix'"]
+        )
+      ],
+      // The inserted fixity goes where the missing token is, after the previous
+      // line, which still produces valid code.
+      fixedSource: """
+        postfix operator ++**+ : A
+        prefix
+        operator +*++* : A
+        """
+    )
+  }
+
   func testOperatorDecl9() {
     assertParse(
       """

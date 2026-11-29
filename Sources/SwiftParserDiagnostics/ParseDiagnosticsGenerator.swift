@@ -2041,8 +2041,12 @@ public class ParseDiagnosticsGenerator: SyntaxAnyVisitor {
     }
 
     if node.fixitySpecifier.presence == .missing {
+      // Point at the 'operator' keyword: the missing fixity has no width and
+      // would otherwise be placed at the end of the preceding token, which may
+      // be on an earlier line.
       addDiagnostic(
         node.fixitySpecifier,
+        position: node.operatorKeyword.positionAfterSkippingLeadingTrivia,
         .missingFixityInOperatorDeclaration,
         fixIts: [
           FixIt(

@@ -182,6 +182,15 @@ extension DiagnosticMessage where Self == StaticParserError {
   public static var expectedBooleanAfterExported: Self {
     .init("expected 'true' or 'false' after 'exported:'")
   }
+  public static var expectedWrtOrWhereInDifferentiableAttribute: Self {
+    .init("expected 'wrt:' or 'where' in '@differentiable' attribute")
+  }
+  public static var expectedCommaSeparator: Self {
+    .init("expected ',' separator")
+  }
+  public static var expectedOriginalFunctionName: Self {
+    .init("expected an original function name")
+  }
   public static var expectedSequenceExpressionInForEachLoop: Self {
     .init("expected Sequence expression for for-each loop")
   }
@@ -310,6 +319,9 @@ extension DiagnosticMessage where Self == StaticParserError {
   }
   public static var labeledBlockNeedsDo: Self {
     .init("labeled block needs 'do'")
+  }
+  public static var unexpectedComma: Self {
+    .init("unexpected ',' separator")
   }
   public static var unexpectedSemicolon: Self {
     .init("unexpected ';' separator")
@@ -579,6 +591,23 @@ public struct NegatedAvailabilityCondition: ParserError {
   public var message: String {
     return
       "\(nodesDescription([availabilityCondition], format: false)) cannot be used in an expression; did you mean \(nodesDescription([negatedAvailabilityKeyword], format: false))?"
+  }
+}
+
+public struct ExpectedLabelInAttribute: ParserError {
+  public let label: String
+  public let attributeName: String
+
+  public var message: String {
+    return "expected label '\(label):' in '@\(attributeName)' attribute"
+  }
+}
+
+public struct ExpectedRightParenInAttribute: ParserError {
+  public let attributeName: String
+
+  public var message: String {
+    return "expected ')' in '\(attributeName)' attribute"
   }
 }
 

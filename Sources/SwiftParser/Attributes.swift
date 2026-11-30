@@ -289,7 +289,9 @@ extension Parser {
         return (nil, .backDeployedArguments(parser.parseBackDeployedAttributeArguments()))
       }
     case .differentiable:
-      return parseAttribute(argumentMode: .required) { parser in
+      // A bare `@differentiable` is deprecated but accepted; it means
+      // `@differentiable(reverse)`.
+      return parseAttribute(argumentMode: .optional) { parser in
         return (nil, .differentiableArguments(parser.parseDifferentiableAttributeArguments()))
       }
     case .derivative, .transpose:

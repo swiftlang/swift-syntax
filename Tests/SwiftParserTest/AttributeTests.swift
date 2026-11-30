@@ -317,6 +317,115 @@ final class AttributeTests: ParserTestCase {
     )
   }
 
+  func testMalformedDerivativeAttributeArguments() {
+    // Like the C++ parser, one error for the first thing that is wrong.
+    assertParse(
+      """
+      @derivative(of: 1️⃣3)
+      func f() {}
+      """,
+      diagnostics: [DiagnosticSpec(message: "expected an original function name")]
+    )
+    assertParse(
+      """
+      @derivative(of: foo,1️⃣)
+      func f() {}
+      """,
+      diagnostics: [DiagnosticSpec(message: "unexpected ',' separator", fixIts: ["remove ','"])],
+      fixedSource: """
+        @derivative(of: foo)
+        func f() {}
+        """
+    )
+    assertParse(
+      """
+      @transpose(of: foo, 1️⃣blah)
+      func f() {}
+      """,
+      diagnostics: [DiagnosticSpec(message: "expected label 'wrt:' in '@transpose' attribute")]
+    )
+    assertParse(
+      """
+      @derivative(of: foo1️⃣ wrt: x)
+      func f() {}
+      """,
+      diagnostics: [DiagnosticSpec(message: "expected ',' separator")]
+    )
+    assertParse(
+      """
+      @transpose(of: Swift.Float.+1️⃣.a)
+      func f() {}
+      """,
+      diagnostics: [DiagnosticSpec(message: "expected ',' separator")]
+    )
+    assertParse(
+      """
+      @derivative(of: foo, wrt: x1️⃣, blah)
+      func f() {}
+      """,
+      diagnostics: [DiagnosticSpec(message: "expected ')' in 'derivative' attribute")]
+    )
+  }
+
+  func testBareDifferentiableDeclAttribute() {
+    // Deprecated, but accepted: it means '@differentiable(reverse)'.
+    assertParse(
+      """
+      @differentiable
+      func f(_ x: Float) -> Float { x }
+      """
+    )
+  }
+
+  func testDifferentiableAttributeExpectedWrtOrWhere() {
+    assertParse(
+      """
+      @differentiable(reverse, 1️⃣3)
+      func f(_ x: Float) -> Float { x }
+      """,
+      diagnostics: [
+        DiagnosticSpec(message: "expected 'wrt:' or 'where' in '@differentiable' attribute")
+      ]
+    )
+    assertParse(
+      """
+      @differentiable(reverse, wrt: x, 1️⃣y)
+      func f(_ x: Float, _ y: Float) -> Float { x }
+      """,
+      diagnostics: [
+        DiagnosticSpec(message: "expected 'wrt:' or 'where' in '@differentiable' attribute")
+      ]
+    )
+    // A missing 'wrt:' argument is what is wrong here, not what follows it.
+    assertParse(
+      """
+      @differentiable(reverse, wrt: 1️⃣2️⃣-1)
+      func f(_ x: Float) -> Float { x }
+      """,
+      diagnostics: [
+        DiagnosticSpec(
+          locationMarker: "1️⃣",
+          message: "expected arguments in differentiability argument",
+          fixIts: ["insert arguments"]
+        ),
+        DiagnosticSpec(locationMarker: "2️⃣", message: "unexpected code '-1' in attribute"),
+      ],
+      fixedSource: """
+        @differentiable(reverse, wrt: <#identifier#>-1)
+        func f(_ x: Float) -> Float { x }
+        """
+    )
+    assertParse(
+      """
+      @differentiable(reverse, 1️⃣jvp: foo, vjp: foo)
+      func f(_ x: Float) -> Float { x }
+      """,
+      diagnostics: [
+        DiagnosticSpec(message: "expected 'wrt:' or 'where' in '@differentiable' attribute")
+      ]
+    )
+  }
+
   func testBareDifferentiableTypeAttribute() {
     assertParse(
       """

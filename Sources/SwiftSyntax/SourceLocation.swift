@@ -200,6 +200,28 @@ public final class SourceLocationConverter: Sendable {
     precondition(self.lineTable.endOfFile == AbsolutePosition(utf8Offset: self.source.count))
   }
 
+  private init(fileName: String, source: [UInt8], lineTable: SourceLineTable) {
+    self.fileName = fileName
+    self.source = source
+    self.lineTable = lineTable
+  }
+
+  /// Returns a converter for the same tree whose `#sourceLocation` regions
+  /// report `virtualFileName(region)` as their `presumedFile`.
+  ///
+  /// A client that interprets the file name of a `#sourceLocation` directive,
+  /// rather than taking it literally, uses this to report the file it chose.
+  @_spi(Compiler)
+  public func renamingVirtualFiles(
+    _ virtualFileName: (VirtualFile) -> String
+  ) -> SourceLocationConverter {
+    SourceLocationConverter(
+      fileName: fileName,
+      source: source,
+      lineTable: lineTable.renamingVirtualFiles(virtualFileName)
+    )
+  }
+
   var endOfFile: AbsolutePosition {
     self.lineTable.endOfFile
   }
@@ -606,6 +628,21 @@ public final class SourceLineTable: Sendable {
 
   public var virtualFiles: [VirtualFile] {
     virtualFileTable.storage
+  }
+
+  /// Returns a copy of this table in which each virtual file is named by
+  /// `virtualFileName`.
+  func renamingVirtualFiles(_ virtualFileName: (VirtualFile) -> String) -> SourceLineTable {
+    // Renaming leaves the positions alone, so the files stay sorted.
+    SourceLineTable(
+      lineEnds: lineEnds.storage,
+      virtualFiles: virtualFiles.map { virtualFile in
+        var renamed = virtualFile
+        renamed.fileName = virtualFileName(virtualFile)
+        return renamed
+      },
+      endOfFile: endOfFile
+    )
   }
 }
 

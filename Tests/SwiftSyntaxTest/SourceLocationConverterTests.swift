@@ -10,7 +10,7 @@
 //
 //===----------------------------------------------------------------------===//
 
-@_spi(RawSyntax) import SwiftSyntax
+@_spi(RawSyntax) @_spi(Compiler) import SwiftSyntax
 import SwiftSyntaxBuilder
 import XCTest
 import _SwiftSyntaxTestSupport
@@ -221,4 +221,24 @@ final class SourceLocationConverterTests: XCTestCase {
     )
   }
 
+  func testRenamingVirtualFiles() {
+    let source: SourceFileSyntax = """
+      #sourceLocation(file: "other.swift", line: 10)
+      let a = 2
+      #sourceLocation(file: "andAnother.swift", line: 20)
+      let b = 2
+      #sourceLocation()
+      let c = 2
+      """
+    let converter = SourceLocationConverter(fileName: "input.swift", tree: source)
+      .renamingVirtualFiles { $0.fileName == "other.swift" ? "renamed.swift" : $0.fileName }
+
+    let locations = source.statements.compactMap { item -> SourceLocation? in
+      guard let decl = item.item.as(VariableDeclSyntax.self) else { return nil }
+      return converter.location(for: decl.positionAfterSkippingLeadingTrivia)
+    }
+    XCTAssertEqual(locations.map(\.presumedFile), ["renamed.swift", "andAnother.swift", "input.swift"])
+    XCTAssertEqual(locations.map(\.presumedLine), [10, 20, 6])
+    XCTAssertEqual(locations.map(\.file), ["input.swift", "input.swift", "input.swift"])
+  }
 }

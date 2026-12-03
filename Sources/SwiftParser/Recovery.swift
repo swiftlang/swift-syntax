@@ -144,7 +144,8 @@ extension Parser.Lookahead {
 
     return self.canRecoverToImpl(
       recoveryPrecedence: recoveryPrecedence,
-      allowAtStartOfLine: allCases.allSatisfy(\.spec.allowAtStartOfLine),
+      // Embedded Swift rejects the key path `\.spec.allowAtStartOfLine` here.
+      allowAtStartOfLine: allCases.allSatisfy({ $0.spec.allowAtStartOfLine }),
       recursionDepth: 1,
       matchesSpec: { lookahead in
         guard let (specSet, _) = lookahead.at(anyIn: specSet) else { return nil }

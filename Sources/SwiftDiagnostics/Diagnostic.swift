@@ -94,6 +94,15 @@ private struct DiagnosticFromError: DiagnosticMessage {
   let error: Error
   let severity: DiagnosticSeverity = .error
 
+  #if hasFeature(Embedded)
+  var message: String {
+    return "an error was thrown, error description is unavailable in Embedded Swift"
+  }
+
+  var diagnosticID: MessageID {
+    .init(domain: "SwiftDiagnostics", id: "Error")
+  }
+  #else
   var message: String {
     return String(describing: error)
   }
@@ -101,6 +110,7 @@ private struct DiagnosticFromError: DiagnosticMessage {
   var diagnosticID: MessageID {
     .init(domain: "SwiftDiagnostics", id: "\(type(of: error))")
   }
+  #endif
 }
 
 extension Error {
@@ -110,15 +120,18 @@ extension Error {
   /// This operation will look for diagnostics of known type, such as
   /// `DiagnosticsError` and `DiagnosticMessage` to retain information. If
   /// none of those apply, it will produce an `error` diagnostic whose message
-  /// comes from rendering the error as a string.
+  /// comes from rendering the error as a string. Embedded Swift recognizes
+  /// only `DiagnosticsError` and cannot render other errors as strings.
   public func asDiagnostics(at node: some SyntaxProtocol) -> [Diagnostic] {
     if let diagnosticsError = self as? DiagnosticsError {
       return diagnosticsError.diagnostics
     }
 
+    #if !hasFeature(Embedded)
     if let message = self as? DiagnosticMessage {
       return [Diagnostic(node: Syntax(node), message: message)]
     }
+    #endif
 
     return [Diagnostic(node: Syntax(node), message: DiagnosticFromError(error: self))]
   }

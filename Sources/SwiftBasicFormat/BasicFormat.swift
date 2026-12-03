@@ -182,8 +182,20 @@ open class BasicFormat: SyntaxRewriter {
   /// ```
   open var inferInitialTokenIndentation: Bool { true }
 
+  #if hasFeature(Embedded)
+  // Embedded Swift rejects open generic methods.
+  /// Whether a leading newline on `token` should be added.
+  public func requiresIndent(_ node: some SyntaxProtocol) -> Bool {
+    return defaultRequiresIndent(node)
+  }
+  #else
   /// Whether a leading newline on `token` should be added.
   open func requiresIndent(_ node: some SyntaxProtocol) -> Bool {
+    return defaultRequiresIndent(node)
+  }
+  #endif
+
+  private func defaultRequiresIndent(_ node: some SyntaxProtocol) -> Bool {
     guard let keyPath = node.keyPathInParent else {
       return false
     }

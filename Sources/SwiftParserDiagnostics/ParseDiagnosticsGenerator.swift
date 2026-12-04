@@ -707,6 +707,19 @@ public class ParseDiagnosticsGenerator: SyntaxAnyVisitor {
         handledNodes: [unexpected.id]
       )
     }
+    // `P & inout Q`: a parameter specifier is not part of a composition.
+    if let unexpected = node.unexpectedBeforeType,
+      let specifier = unexpected.onlyPresentToken(where: {
+        SimpleTypeSpecifierSyntax.SpecifierOptions(token: $0) != nil
+      })
+    {
+      addDiagnostic(
+        specifier,
+        SpecifierOnlyOnParameters(specifier: specifier),
+        fixIts: [FixIt(message: RemoveNodesFixIt(unexpected), changes: .makeMissing(unexpected))],
+        handledNodes: [unexpected.id]
+      )
+    }
     return .visitChildren
   }
 
@@ -938,6 +951,104 @@ public class ParseDiagnosticsGenerator: SyntaxAnyVisitor {
     return .visitChildren
   }
 
+  /// Diagnose malformed '@derivative' and '@transpose' arguments as one
+  /// error for the first thing that is wrong, rather than one for each missing
+  /// or unexpected piece. Returns true if a diagnostic was emitted.
+  private func diagnoseDerivativeAttributeArguments(
+    _ arguments: DerivativeAttributeArgumentsSyntax,
+    in attribute: AttributeSyntax
+  ) -> Bool {
+    let attributeName = attribute.attributeName.trimmedDescription
+    let unexpected = attribute.unexpectedBetweenArgumentsAndRightParen
+
+    // The nodes a diagnostic covers, so that no other diagnostic is emitted for
+    // anything in them.
+    func handled(_ nodes: [Syntax?]) -> [SyntaxIdentifier] {
+      var result: [SyntaxIdentifier] = []
+      func collect(_ node: Syntax) {
+        result.append(node.id)
+        for child in node.children(viewMode: .all) {
+          collect(child)
+        }
+      }
+      for case let node? in nodes {
+        collect(node)
+      }
+      return result
+    }
+
+    // `@derivative(of: 3)`: no function name.
+    if arguments.originalDeclName.isMissingAllTokens {
+      addDiagnostic(
+        arguments.originalDeclName,
+        .expectedOriginalFunctionName,
+        handledNodes: handled([Syntax(arguments.originalDeclName), unexpected.map(Syntax.init)])
+      )
+      return true
+    }
+
+    // `@transpose(of: Swift.Float.+.a)`: what follows the '.' is not an
+    // accessor, so the name ends before it.
+    if let period = arguments.period, period.isPresent,
+      let accessor = arguments.accessorSpecifier, accessor.isMissing
+    {
+      addDiagnostic(
+        period,
+        .expectedCommaSeparator,
+        handledNodes: handled([Syntax(accessor), unexpected.map(Syntax.init)])
+      )
+      return true
+    }
+
+    if let comma = arguments.comma, comma.isPresent, let wrt = arguments.arguments, wrt.wrtLabel.isMissing {
+      if wrt.isMissingAllTokens {
+        // `@derivative(of: foo,)`: a separator with nothing after it.
+        addDiagnostic(
+          comma,
+          position: comma.nextToken(viewMode: .sourceAccurate)?.positionAfterSkippingLeadingTrivia,
+          .unexpectedComma,
+          fixIts: [FixIt(message: RemoveNodesFixIt(comma), changes: .makeMissing(comma))],
+          handledNodes: handled([Syntax(wrt), unexpected.map(Syntax.init)])
+        )
+      } else {
+        // `@derivative(of: foo, blah)`: only 'wrt:' may follow the name.
+        addDiagnostic(
+          wrt,
+          ExpectedLabelInAttribute(label: "wrt", attributeName: attributeName),
+          handledNodes: handled([Syntax(wrt), unexpected.map(Syntax.init)])
+        )
+      }
+      return true
+    }
+
+    guard let unexpected, !arguments.hasError else {
+      return false
+    }
+    if arguments.comma == nil {
+      // `@derivative(of: foo wrt: x)`: the separator is missing.
+      addDiagnostic(
+        unexpected,
+        position: arguments.originalDeclName.endPositionBeforeTrailingTrivia,
+        .expectedCommaSeparator,
+        handledNodes: handled([Syntax(unexpected)])
+      )
+    } else {
+      // `@derivative(of: foo, wrt: x, blah)`: nothing may follow the 'wrt:'
+      // clause. Point at the stray separator, if there is one.
+      var position = unexpected.positionAfterSkippingLeadingTrivia
+      if case .argument(let argument) = arguments.arguments?.arguments, let trailingComma = argument.trailingComma {
+        position = trailingComma.positionAfterSkippingLeadingTrivia
+      }
+      addDiagnostic(
+        unexpected,
+        position: position,
+        ExpectedRightParenInAttribute(attributeName: attributeName),
+        handledNodes: handled([Syntax(unexpected)])
+      )
+    }
+    return true
+  }
+
   public override func visit(_ node: AttributeSyntax) -> SyntaxVisitorContinueKind {
     if shouldSkip(node) {
       return .skipChildren
@@ -972,6 +1083,28 @@ public class ParseDiagnosticsGenerator: SyntaxAnyVisitor {
         ],
         handledNodes: [unexpected.id]
       )
+      return .visitChildren
+    }
+    // `@differentiable(reverse, 3)`, `@differentiable(reverse, wrt: x, y)`:
+    // after the kind and the 'wrt:' clause, only a 'where' clause may follow.
+    // If the arguments themselves are incomplete, as in `wrt: -1`, the missing
+    // part is what gets diagnosed instead.
+    if let unexpected = node.unexpectedBetweenArgumentsAndRightParen,
+      node.attributeName.trimmedDescription == "differentiable",
+      let arguments = node.arguments, !arguments.isMissingAllTokens, !arguments.hasError,
+      let first = unexpected.first(where: { $0.firstToken(viewMode: .sourceAccurate) != nil })?
+        .firstToken(viewMode: .sourceAccurate)
+    {
+      addDiagnostic(
+        first,
+        .expectedWrtOrWhereInDifferentiableAttribute,
+        handledNodes: [unexpected.id]
+      )
+      return .visitChildren
+    }
+    if let arguments = node.arguments?.as(DerivativeAttributeArgumentsSyntax.self),
+      diagnoseDerivativeAttributeArguments(arguments, in: node)
+    {
       return .visitChildren
     }
     if let arguments = node.arguments, arguments.isMissingAllTokens {
@@ -1816,6 +1949,21 @@ public class ParseDiagnosticsGenerator: SyntaxAnyVisitor {
         ),
         handledNodes: [unexpectedIdentifier.id, node.label.id]
       )
+    }
+
+    // `exported: yes`: say what the value may be, rather than naming the
+    // placeholder 'false' the parser inserted.
+    if node.label.tokenKind == .keyword(.exported), node.value.isMissing {
+      var handledNodes = [node.value.id]
+      if let unexpected = node.unexpectedBetweenColonAndValue {
+        handledNodes.append(unexpected.id)
+      }
+      if let attribute = node.ancestorOrSelf(mapping: { $0.as(AttributeSyntax.self) }),
+        let unexpected = attribute.unexpectedBetweenArgumentsAndRightParen
+      {
+        handledNodes.append(unexpected.id)
+      }
+      addDiagnostic(node.value, .expectedBooleanAfterExported, handledNodes: handledNodes)
     }
 
     return .visitChildren

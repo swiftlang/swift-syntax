@@ -179,6 +179,18 @@ extension DiagnosticMessage where Self == StaticParserError {
   public static var expectedLeftBraceOrIfAfterElse: Self {
     .init("expected '{' or 'if' after 'else'")
   }
+  public static var expectedBooleanAfterExported: Self {
+    .init("expected 'true' or 'false' after 'exported:'")
+  }
+  public static var expectedWrtOrWhereInDifferentiableAttribute: Self {
+    .init("expected 'wrt:' or 'where' in '@differentiable' attribute")
+  }
+  public static var expectedCommaSeparator: Self {
+    .init("expected ',' separator")
+  }
+  public static var expectedOriginalFunctionName: Self {
+    .init("expected an original function name")
+  }
   public static var expectedSequenceExpressionInForEachLoop: Self {
     .init("expected Sequence expression for for-each loop")
   }
@@ -307,6 +319,9 @@ extension DiagnosticMessage where Self == StaticParserError {
   }
   public static var labeledBlockNeedsDo: Self {
     .init("labeled block needs 'do'")
+  }
+  public static var unexpectedComma: Self {
+    .init("unexpected ',' separator")
   }
   public static var unexpectedSemicolon: Self {
     .init("unexpected ';' separator")
@@ -579,11 +594,36 @@ public struct NegatedAvailabilityCondition: ParserError {
   }
 }
 
+public struct ExpectedLabelInAttribute: ParserError {
+  public let label: String
+  public let attributeName: String
+
+  public var message: String {
+    return "expected label '\(label):' in '@\(attributeName)' attribute"
+  }
+}
+
+public struct ExpectedRightParenInAttribute: ParserError {
+  public let attributeName: String
+
+  public var message: String {
+    return "expected ')' in '\(attributeName)' attribute"
+  }
+}
+
 public struct OpaqueMidComposition: ParserError {
   public let keyword: TokenSyntax
 
   public var message: String {
     return "'\(keyword.text)' should appear at the beginning of a composition"
+  }
+}
+
+public struct SpecifierOnlyOnParameters: ParserError {
+  public let specifier: TokenSyntax
+
+  public var message: String {
+    return "'\(specifier.text)' may only be used on parameters"
   }
 }
 

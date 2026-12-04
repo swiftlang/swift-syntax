@@ -1086,6 +1086,43 @@ final class InlineArrayTypeTests: ParserTestCase {
     )
   }
 
+  func testSpecifierInMiddleOfComposition() {
+    assertParse(
+      """
+      typealias T = P1 & 1️⃣inout P2
+      """,
+      diagnostics: [
+        DiagnosticSpec(
+          message: "'inout' may only be used on parameters",
+          fixIts: ["remove 'inout'"]
+        )
+      ],
+      fixedSource: """
+        typealias T = P1 & P2
+        """
+    )
+    assertParse(
+      """
+      typealias T = P1 & 1️⃣__shared P2 & P3
+      """,
+      diagnostics: [
+        DiagnosticSpec(
+          message: "'__shared' may only be used on parameters",
+          fixIts: ["remove '__shared'"]
+        )
+      ],
+      fixedSource: """
+        typealias T = P1 & P2 & P3
+        """
+    )
+    // A specifier keyword used as a type name is still a type.
+    assertParse(
+      """
+      typealias T = P1 & isolated
+      """
+    )
+  }
+
   func testDefaultArgumentInTupleType() {
     assertParse(
       """

@@ -45,7 +45,7 @@ public enum ExperimentalFeature: String, CaseIterable {
     case .coroutineAccessors:
       return "CoroutineAccessors"
     case .keypathWithMethodMembers:
-      return "KeypathWithMethodMembers"
+      return "KeyPathWithMethodMembers"
     case .oldOwnershipOperatorSpellings:
       return "OldOwnershipOperatorSpellings"
     case .borrowAndMutateAccessors:

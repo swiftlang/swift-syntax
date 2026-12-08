@@ -109,7 +109,7 @@ extension Parser.LanguageFeatures {
       self = .trailingComma
     case "CoroutineAccessors":
       self = .coroutineAccessors
-    case "KeypathWithMethodMembers":
+    case "KeyPathWithMethodMembers":
       self = .keypathWithMethodMembers
     case "OldOwnershipOperatorSpellings":
       self = .oldOwnershipOperatorSpellings

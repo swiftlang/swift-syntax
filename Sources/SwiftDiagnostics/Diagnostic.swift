@@ -58,6 +58,28 @@ public struct Diagnostic: CustomDebugStringConvertible, Sendable {
     self.fixIts = fixIts
   }
 
+  // FIXME: Temporarily maintain ABI compatibility prior to
+  // https://github.com/swiftlang/swift-syntax/pull/3520
+  @usableFromInline
+  internal init(
+    node: some SyntaxProtocol,
+    position: AbsolutePosition? = nil,
+    message: DiagnosticMessage,
+    highlights: [Syntax]? = nil,
+    notes: [Note] = [],
+    fixIts: [FixIt] = []
+  ) {
+    self.init(
+      node: node,
+      position: position,
+      message: message,
+      highlights: highlights,
+      notes: notes,
+      suppressions: [],
+      fixIts: fixIts,
+    )
+  }
+
   /// The message that should be displayed to the user.
   public var message: String {
     return diagMessage.message

@@ -135,12 +135,16 @@ function(add_swift_syntax_library name)
         RUNTIME DESTINATION bin
       )
 
-      # Install the module files.
-      install(
-        DIRECTORY ${module_base}
-        DESTINATION lib/${SWIFT_HOST_LIBRARIES_SUBDIRECTORY}
-        FILES_MATCHING PATTERN "*.swiftinterface"
-      )
+      # Install the module interfaces. Without SWIFTSYNTAX_EMIT_MODULE none are
+      # emitted and `module_base` is a single file, which `install(DIRECTORY)`
+      # rejects once that file exists.
+      if(SWIFTSYNTAX_EMIT_MODULE)
+        install(
+          DIRECTORY ${module_base}
+          DESTINATION lib/${SWIFT_HOST_LIBRARIES_SUBDIRECTORY}
+          FILES_MATCHING PATTERN "*.swiftinterface"
+        )
+      endif()
     else()
       set_property(GLOBAL APPEND PROPERTY SWIFT_EXPORTS ${target})
     endif()

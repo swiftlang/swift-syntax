@@ -207,6 +207,8 @@ public class ParseDiagnosticsGenerator: SyntaxAnyVisitor {
         )
       )
       changes.append(FixIt.MultiNodeChange.makeMissing(misplacedTokens, transferTrivia: false))
+    } else if let move = FixIt.MultiNodeChange.moveConsecutiveTokens(misplacedTokens, to: correctAndMissingNodes) {
+      changes = move
     } else {
       let removeSpaces = misplacedTokens.count == 1
       changes += misplacedTokens.map {

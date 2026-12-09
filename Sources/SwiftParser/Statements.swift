@@ -138,7 +138,23 @@ extension Parser {
   /// Parse a guard statement.
   mutating func parseGuardStatement(guardHandle: RecoveryConsumptionHandle) -> RawGuardStmtSyntax {
     let (unexpectedBeforeGuardKeyword, guardKeyword) = self.eat(guardHandle)
-    let conditions = self.parseConditionList(isGuardStatement: true)
+    let conditions: RawConditionElementListSyntax
+    if self.at(.leftBrace) {
+      // A condition cannot start with a brace, which would otherwise be read as
+      // a closure. The condition is missing.
+      conditions = RawConditionElementListSyntax(
+        elements: self.nodeListAllocator.listOfOne(
+          RawConditionElementSyntax(
+            condition: .init(expression: RawMissingExprSyntax(arena: self.arena)),
+            trailingComma: nil,
+            arena: self.arena
+          )
+        ),
+        arena: self.arena
+      )
+    } else {
+      conditions = self.parseConditionList(isGuardStatement: true)
+    }
     let (unexpectedBeforeElseKeyword, elseKeyword) = self.expect(
       TokenSpec(.else, recoveryPrecedence: .openingBrace(closingDelimiter: .rightBrace))
     )
@@ -606,7 +622,15 @@ extension Parser {
     let (unexpectedBeforeRepeatKeyword, repeatKeyword) = self.eat(repeatHandle)
     let body = self.parseCodeBlock(introducer: repeatKeyword)
     let (unexpectedBeforeWhileKeyword, whileKeyword) = self.expect(.keyword(.while))
-    let condition = self.parseExpression(flavor: .basic, pattern: .none)
+    let condition: RawExprSyntax
+    if self.at(.leftBrace) {
+      // A condition cannot start with a brace, which would otherwise be read as
+      // a closure. The condition is missing, and the brace starts the next
+      // statement.
+      condition = RawExprSyntax(RawMissingExprSyntax(arena: self.arena))
+    } else {
+      condition = self.parseExpression(flavor: .basic, pattern: .none)
+    }
     return RawRepeatStmtSyntax(
       unexpectedBeforeRepeatKeyword,
       repeatKeyword: repeatKeyword,

@@ -1593,6 +1593,21 @@ public class ParseDiagnosticsGenerator: SyntaxAnyVisitor {
     return .visitChildren
   }
 
+  public override func visit(_ node: GuardStmtSyntax) -> SyntaxVisitorContinueKind {
+    if shouldSkip(node) {
+      return .skipChildren
+    }
+
+    // A brace after 'guard' starts the body rather than a condition.
+    if node.conditions.only?.condition.is(MissingExprSyntax.self) == true,
+      node.guardKeyword.nextToken(viewMode: .sourceAccurate)?.tokenKind == .leftBrace
+    {
+      addDiagnostic(node.conditions, MissingConditionInStatement(node: node), handledNodes: [node.conditions.id])
+    }
+
+    return .visitChildren
+  }
+
   public override func visit(_ node: GenericParameterSyntax) -> SyntaxVisitorContinueKind {
     if shouldSkip(node) {
       return .skipChildren
@@ -2320,6 +2335,21 @@ public class ParseDiagnosticsGenerator: SyntaxAnyVisitor {
         handledNodes: [node.unexpectedBetweenColonAndValue?.id, node.value.id].compactMap({ $0 })
       )
     }
+    return .visitChildren
+  }
+
+  public override func visit(_ node: RepeatStmtSyntax) -> SyntaxVisitorContinueKind {
+    if shouldSkip(node) {
+      return .skipChildren
+    }
+
+    // A brace after 'while' starts the next statement rather than a condition.
+    if node.condition.is(MissingExprSyntax.self), node.whileKeyword.presence == .present,
+      node.whileKeyword.nextToken(viewMode: .sourceAccurate)?.tokenKind == .leftBrace
+    {
+      addDiagnostic(node.condition, .missingConditionAfterWhileInRepeatStmt, handledNodes: [node.condition.id])
+    }
+
     return .visitChildren
   }
 

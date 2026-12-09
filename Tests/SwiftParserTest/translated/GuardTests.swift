@@ -19,16 +19,16 @@ final class GuardTests: ParserTestCase {
     assertParse(
       """
       func noConditionNoElse() {
-        guard {} 1️⃣
+        guard 1️⃣{}
       }
       """,
       diagnostics: [
-        DiagnosticSpec(message: "expected 'else' and body in 'guard' statement", fixIts: ["insert 'else' and body"])
+        DiagnosticSpec(message: "missing condition in 'guard' statement"),
+        DiagnosticSpec(message: "expected 'else' in 'guard' statement", fixIts: ["insert 'else'"]),
       ],
       fixedSource: """
         func noConditionNoElse() {
-          guard {} else {
-        }
+          guard else {}
         }
         """
     )

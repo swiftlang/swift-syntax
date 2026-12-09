@@ -59,6 +59,9 @@ public struct TokenDiagnostic: Hashable, Sendable {
     case spaceAtStartOfRegexLiteral
     /// The lexer discovered an error but was not able to represent the offset of the error because it would overflow `LexerErrorOffset`.
     case tokenDiagnosticOffsetOverflow
+    /// A trailing closure whose `{` is separated from its callee by more than
+    /// one line.
+    case trailingClosureAfterNewlines
     case unexpectedBlockCommentEnd
     case unicodeCurlyQuote
     case unprintableAsciiCharacter
@@ -102,6 +105,7 @@ public struct TokenDiagnostic: Hashable, Sendable {
       case .spaceAtEndOfRegexLiteral: return .error
       case .spaceAtStartOfRegexLiteral: return .error
       case .tokenDiagnosticOffsetOverflow: return .error
+      case .trailingClosureAfterNewlines: return .warning
       case .unexpectedBlockCommentEnd: return .error
       case .unicodeCurlyQuote: return .error
       case .unprintableAsciiCharacter: return .error

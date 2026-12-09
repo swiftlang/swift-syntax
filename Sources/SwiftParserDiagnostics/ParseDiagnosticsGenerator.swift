@@ -596,6 +596,9 @@ public class ParseDiagnosticsGenerator: SyntaxAnyVisitor {
             // this token and the next.
             return .skipChildren
           }
+        case .trailingClosureAfterNewlines:
+          handleTrailingClosureAfterNewlines(leftBrace: token, tokenDiagnostic: tokenDiagnostic)
+          return .skipChildren
         default:
           break
         }
@@ -611,6 +614,38 @@ public class ParseDiagnosticsGenerator: SyntaxAnyVisitor {
     }
 
     return .skipChildren
+  }
+
+  /// Warn about a trailing closure whose `{` is separated from its callee by
+  /// more than one line, pointing at the callee. A closure that uses
+  /// anonymous parameters and has no signature was more likely meant to be a
+  /// `do` statement, so offer to insert `do`.
+  private func handleTrailingClosureAfterNewlines(leftBrace: TokenSyntax, tokenDiagnostic: TokenDiagnostic) {
+    var notes: [Note] = []
+    if let callee = leftBrace.parent?.parent?.firstToken(viewMode: .sourceAccurate) {
+      notes.append(Note(node: Syntax(callee), message: .calleeIsHere))
+    }
+    var fixIts: [FixIt] = []
+    if let closure = leftBrace.parent?.as(ClosureExprSyntax.self), closure.signature == nil,
+      closure.tokens(viewMode: .sourceAccurate).contains(where: {
+        if case .dollarIdentifier = $0.tokenKind { return true } else { return false }
+      })
+    {
+      let braceStart = leftBrace.positionAfterSkippingLeadingTrivia
+      fixIts.append(
+        FixIt(
+          message: .insertDo,
+          changes: [.replaceText(range: braceStart..<braceStart, with: "do ", in: Syntax(leftBrace))]
+        )
+      )
+    }
+    addDiagnostic(
+      leftBrace,
+      position: tokenDiagnostic.position(in: leftBrace),
+      tokenDiagnostic.diagnosticMessage(in: leftBrace),
+      notes: notes,
+      fixIts: fixIts
+    )
   }
 
   // MARK: - Specialized diagnostic generation

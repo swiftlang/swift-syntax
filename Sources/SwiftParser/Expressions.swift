@@ -1979,7 +1979,11 @@ extension Parser {
 
 extension Parser {
   /// Parse a closure expression.
-  mutating func parseClosureExpression() -> RawClosureExprSyntax {
+  /// - Parameter leftBraceDiagnostic: A diagnostic to attach to the opening
+  ///   brace.
+  mutating func parseClosureExpression(
+    leftBraceDiagnostic: TokenDiagnostic.Kind? = nil
+  ) -> RawClosureExprSyntax {
     if let remainingTokens = self.remainingTokensIfMaximumNestingLevelReached() {
       return RawClosureExprSyntax(
         remainingTokens,
@@ -1992,7 +1996,13 @@ extension Parser {
     }
 
     // Parse the opening left brace.
-    let (unexpectedBeforeLBrace, lbrace) = self.expect(.leftBrace)
+    var (unexpectedBeforeLBrace, lbrace) = self.expect(.leftBrace)
+    if let leftBraceDiagnostic, !lbrace.isMissing {
+      lbrace = lbrace.tokenView.withTokenDiagnostic(
+        tokenDiagnostic: TokenDiagnostic(leftBraceDiagnostic, byteOffset: UInt16(lbrace.leadingTriviaByteLength)),
+        arena: self.arena
+      )
+    }
 
     // An editor placeholder stands in for the whole closure, braces included:
     // don't let it swallow the statements that follow it.
@@ -2332,8 +2342,22 @@ extension Parser {
   mutating func parseTrailingClosures(
     flavor: ExprFlavor
   ) -> (RawClosureExprSyntax, RawMultipleTrailingClosureElementListSyntax) {
+    // Warn about a trailing closure that is separated from its callee by more
+    // than one line: the braces are more likely meant to start a block.
+    var lineBreaks = 0
+    let trivia = self.currentToken.leadingTriviaText
+    for (index, byte) in trivia.enumerated() {
+      if byte == UInt8(ascii: "\n")
+        || (byte == UInt8(ascii: "\r") && (index + 1 == trivia.count || trivia[index + 1] != UInt8(ascii: "\n")))
+      {
+        lineBreaks += 1
+      }
+    }
+
     // Parse the closure.
-    let closure = self.parseClosureExpression()
+    let closure = self.parseClosureExpression(
+      leftBraceDiagnostic: lineBreaks > 1 ? .trailingClosureAfterNewlines : nil
+    )
 
     // Parse labeled trailing closures.
     var elements = RawSyntaxNodeListBuilder<RawMultipleTrailingClosureElementSyntax>()

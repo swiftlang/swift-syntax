@@ -767,6 +767,9 @@ public struct StaticParserNote: NoteMessage {
 
 extension NoteMessage where Self == StaticParserNote {
   /// Please order alphabetically by property name.
+  public static var calleeIsHere: Self {
+    .init("callee is here")
+  }
   public static var shouldMatchIndentationOfClosingQuote: Self {
     .init("should match indentation here")
   }
@@ -805,6 +808,9 @@ extension FixItMessage where Self == StaticParserFixIt {
   }
   public static var insertBackslash: Self {
     .init(#"insert '\'"#)
+  }
+  public static var insertDo: Self {
+    .init("insert 'do'")
   }
   public static var insertNewline: Self {
     .init("insert newline")

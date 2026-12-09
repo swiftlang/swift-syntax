@@ -138,15 +138,19 @@ final class ExpressionTests: ParserTestCase {
 
     assertParse(
       """
-      ℹ️foo
+      2️⃣foo
 
       1️⃣{ bar }
       """,
       diagnostics: [
         DiagnosticSpec(
+          locationMarker: "1️⃣",
           message: "braces here form a trailing closure separated from its callee by multiple newlines",
           severity: .warning,
-          notes: [NoteSpec(message: "callee is here")]
+          notes: [
+            NoteSpec(locationMarker: "2️⃣", message: "callee is here"),
+            NoteSpec(locationMarker: "1️⃣", message: "did you mean to use a 'do' statement?"),
+          ]
         )
       ]
     )
@@ -154,23 +158,39 @@ final class ExpressionTests: ParserTestCase {
     // A comment on the line in between still separates them.
     assertParse(
       """
-      ℹ️foo.map
+      2️⃣foo.map
       // comment
       1️⃣{ $0 + 1 }
       """,
       diagnostics: [
         DiagnosticSpec(
+          locationMarker: "1️⃣",
           message: "braces here form a trailing closure separated from its callee by multiple newlines",
           severity: .warning,
-          notes: [NoteSpec(message: "callee is here")],
-          fixIts: ["insert 'do'"]
+          notes: [NoteSpec(locationMarker: "2️⃣", message: "callee is here")]
         )
-      ],
-      fixedSource: """
-        foo.map
-        // comment
-        do { $0 + 1 }
-        """
+      ]
+    )
+
+    // Anonymous parameters of a nested closure don't make the outer closure
+    // look like a closure.
+    assertParse(
+      """
+      2️⃣foo
+
+      1️⃣{ bar.map { $0 + 1 } }
+      """,
+      diagnostics: [
+        DiagnosticSpec(
+          locationMarker: "1️⃣",
+          message: "braces here form a trailing closure separated from its callee by multiple newlines",
+          severity: .warning,
+          notes: [
+            NoteSpec(locationMarker: "2️⃣", message: "callee is here"),
+            NoteSpec(locationMarker: "1️⃣", message: "did you mean to use a 'do' statement?"),
+          ]
+        )
+      ]
     )
   }
 

@@ -51,6 +51,41 @@ private func getTokens(between first: TokenSyntax, and second: TokenSyntax) -> [
   return tokens
 }
 
+/// Determines whether a closure refers to its own anonymous parameters
+/// (`$0`, `$1`, ...), ignoring any references within nested closures.
+private class AnonymousClosureParameterFinder: SyntaxAnyVisitor {
+  private let closure: ClosureExprSyntax
+  private var found = false
+
+  private init(closure: ClosureExprSyntax) {
+    self.closure = closure
+    super.init(viewMode: .sourceAccurate)
+  }
+
+  static func usesAnonymousParameters(_ closure: ClosureExprSyntax) -> Bool {
+    let finder = AnonymousClosureParameterFinder(closure: closure)
+    finder.walk(closure)
+    return finder.found
+  }
+
+  override func visitAny(_ node: Syntax) -> SyntaxVisitorContinueKind {
+    if found {
+      return .skipChildren
+    }
+    if node.is(ClosureExprSyntax.self) && node.id != closure.id {
+      return .skipChildren
+    }
+    return .visitChildren
+  }
+
+  override func visit(_ token: TokenSyntax) -> SyntaxVisitorContinueKind {
+    if case .dollarIdentifier = token.tokenKind {
+      found = true
+    }
+    return .skipChildren
+  }
+}
+
 fileprivate extension TokenSyntax {
   /// Assuming this token is a `poundAvailableKeyword` or `poundUnavailableKeyword`
   /// returns the opposite keyword.
@@ -617,34 +652,25 @@ public class ParseDiagnosticsGenerator: SyntaxAnyVisitor {
   }
 
   /// Warn about a trailing closure whose `{` is separated from its callee by
-  /// more than one line, pointing at the callee. A closure that uses
-  /// anonymous parameters and has no signature was more likely meant to be a
-  /// `do` statement, so offer to insert `do`.
+  /// more than one line, pointing at the callee. A closure that has no
+  /// signature and doesn't use anonymous parameters was more likely meant to
+  /// be a `do` statement, so suggest that in a note. There is no Fix-It: inserting
+  /// `do` changes what the code means.
   private func handleTrailingClosureAfterNewlines(leftBrace: TokenSyntax, tokenDiagnostic: TokenDiagnostic) {
     var notes: [Note] = []
     if let callee = leftBrace.parent?.parent?.firstToken(viewMode: .sourceAccurate) {
       notes.append(Note(node: Syntax(callee), message: .calleeIsHere))
     }
-    var fixIts: [FixIt] = []
     if let closure = leftBrace.parent?.as(ClosureExprSyntax.self), closure.signature == nil,
-      closure.tokens(viewMode: .sourceAccurate).contains(where: {
-        if case .dollarIdentifier = $0.tokenKind { return true } else { return false }
-      })
+      !AnonymousClosureParameterFinder.usesAnonymousParameters(closure)
     {
-      let braceStart = leftBrace.positionAfterSkippingLeadingTrivia
-      fixIts.append(
-        FixIt(
-          message: .insertDo,
-          changes: [.replaceText(range: braceStart..<braceStart, with: "do ", in: Syntax(leftBrace))]
-        )
-      )
+      notes.append(Note(node: Syntax(leftBrace), message: .meantToUseDoStatement))
     }
     addDiagnostic(
       leftBrace,
       position: tokenDiagnostic.position(in: leftBrace),
       tokenDiagnostic.diagnosticMessage(in: leftBrace),
-      notes: notes,
-      fixIts: fixIts
+      notes: notes
     )
   }
 

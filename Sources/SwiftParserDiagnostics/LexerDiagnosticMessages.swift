@@ -97,6 +97,8 @@ public enum StaticTokenError: String, DiagnosticMessage {
 public enum StaticTokenWarning: String, DiagnosticMessage {
   case nonBreakingSpace = "non-breaking space (U+00A0) used instead of regular space"
   case nulCharacter = "nul character embedded in middle of file"
+  case trailingClosureAfterNewlines =
+    "braces here form a trailing closure separated from its callee by multiple newlines"
 
   public var message: String { self.rawValue }
 
@@ -233,6 +235,7 @@ extension SwiftSyntax.TokenDiagnostic {
     case .spaceAtEndOfRegexLiteral: return StaticTokenError.spaceAtEndOfRegexLiteral
     case .spaceAtStartOfRegexLiteral: return StaticTokenError.spaceAtStartOfRegexLiteral
     case .tokenDiagnosticOffsetOverflow: return StaticTokenError.tokenDiagnosticOffsetOverflow
+    case .trailingClosureAfterNewlines: return StaticTokenWarning.trailingClosureAfterNewlines
     case .unexpectedBlockCommentEnd: return StaticTokenError.unexpectedBlockCommentEnd
     case .unicodeCurlyQuote: return StaticTokenError.unicodeCurlyQuote
     case .unprintableAsciiCharacter: return StaticTokenError.unprintableAsciiCharacter

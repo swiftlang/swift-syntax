@@ -914,16 +914,6 @@ public func childName(_ keyPath: AnyKeyPath) -> String? {
     return "arguments"
   case \DerivativeAttributeArgumentsSyntax.unexpectedAfterArguments:
     return "unexpectedAfterArguments"
-  case \DesignatedTypeSyntax.unexpectedBeforeLeadingComma:
-    return "unexpectedBeforeLeadingComma"
-  case \DesignatedTypeSyntax.leadingComma:
-    return "leadingComma"
-  case \DesignatedTypeSyntax.unexpectedBetweenLeadingCommaAndName:
-    return "unexpectedBetweenLeadingCommaAndName"
-  case \DesignatedTypeSyntax.name:
-    return "name"
-  case \DesignatedTypeSyntax.unexpectedAfterName:
-    return "unexpectedAfterName"
   case \DictionaryElementSyntax.unexpectedBeforeKey:
     return "unexpectedBeforeKey"
   case \DictionaryElementSyntax.key:
@@ -2508,12 +2498,8 @@ public func childName(_ keyPath: AnyKeyPath) -> String? {
     return "unexpectedBetweenColonAndPrecedenceGroup"
   case \OperatorPrecedenceAndTypesSyntax.precedenceGroup:
     return "precedenceGroup"
-  case \OperatorPrecedenceAndTypesSyntax.unexpectedBetweenPrecedenceGroupAndDesignatedTypes:
-    return "unexpectedBetweenPrecedenceGroupAndDesignatedTypes"
-  case \OperatorPrecedenceAndTypesSyntax.designatedTypes:
-    return "designatedTypes"
-  case \OperatorPrecedenceAndTypesSyntax.unexpectedAfterDesignatedTypes:
-    return "unexpectedAfterDesignatedTypes"
+  case \OperatorPrecedenceAndTypesSyntax.unexpectedAfterPrecedenceGroup:
+    return "unexpectedAfterPrecedenceGroup"
   case \OptionalBindingConditionSyntax.unexpectedBeforeBindingSpecifier:
     return "unexpectedBeforeBindingSpecifier"
   case \OptionalBindingConditionSyntax.bindingSpecifier:

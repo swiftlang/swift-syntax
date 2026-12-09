@@ -94,8 +94,6 @@ public enum SyntaxEnum: Sendable {
   case deinitializerDecl(DeinitializerDeclSyntax)
   case deinitializerEffectSpecifiers(DeinitializerEffectSpecifiersSyntax)
   case derivativeAttributeArguments(DerivativeAttributeArgumentsSyntax)
-  case designatedTypeList(DesignatedTypeListSyntax)
-  case designatedType(DesignatedTypeSyntax)
   case dictionaryElementList(DictionaryElementListSyntax)
   case dictionaryElement(DictionaryElementSyntax)
   case dictionaryExpr(DictionaryExprSyntax)
@@ -483,10 +481,6 @@ extension Syntax {
       return .deinitializerEffectSpecifiers(DeinitializerEffectSpecifiersSyntax(self)!)
     case .derivativeAttributeArguments:
       return .derivativeAttributeArguments(DerivativeAttributeArgumentsSyntax(self)!)
-    case .designatedTypeList:
-      return .designatedTypeList(DesignatedTypeListSyntax(self)!)
-    case .designatedType:
-      return .designatedType(DesignatedTypeSyntax(self)!)
     case .dictionaryElementList:
       return .dictionaryElementList(DictionaryElementListSyntax(self)!)
     case .dictionaryElement:

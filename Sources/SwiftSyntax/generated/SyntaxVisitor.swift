@@ -931,30 +931,6 @@ open class SyntaxVisitor {
   open func visitPost(_ node: DerivativeAttributeArgumentsSyntax) {
   }
 
-  /// Visiting ``DesignatedTypeListSyntax`` specifically.
-  ///   - Parameter node: the node we are visiting.
-  ///   - Returns: how should we continue visiting.
-  open func visit(_ node: DesignatedTypeListSyntax) -> SyntaxVisitorContinueKind {
-    return .visitChildren
-  }
-
-  /// The function called after visiting ``DesignatedTypeListSyntax`` and its descendants.
-  ///   - node: the node we just finished visiting.
-  open func visitPost(_ node: DesignatedTypeListSyntax) {
-  }
-
-  /// Visiting ``DesignatedTypeSyntax`` specifically.
-  ///   - Parameter node: the node we are visiting.
-  ///   - Returns: how should we continue visiting.
-  open func visit(_ node: DesignatedTypeSyntax) -> SyntaxVisitorContinueKind {
-    return .visitChildren
-  }
-
-  /// The function called after visiting ``DesignatedTypeSyntax`` and its descendants.
-  ///   - node: the node we just finished visiting.
-  open func visitPost(_ node: DesignatedTypeSyntax) {
-  }
-
   /// Visiting ``DictionaryElementListSyntax`` specifically.
   ///   - Parameter node: the node we are visiting.
   ///   - Returns: how should we continue visiting.
@@ -4229,22 +4205,6 @@ open class SyntaxVisitor {
   }
 
   @inline(never)
-  private func visitDesignatedTypeListSyntaxImpl(_ node: Syntax) {
-    if visit(DesignatedTypeListSyntax(unsafeCasting: node)) == .visitChildren {
-      visitChildren(node)
-    }
-    visitPost(DesignatedTypeListSyntax(unsafeCasting: node))
-  }
-
-  @inline(never)
-  private func visitDesignatedTypeSyntaxImpl(_ node: Syntax) {
-    if visit(DesignatedTypeSyntax(unsafeCasting: node)) == .visitChildren {
-      visitChildren(node)
-    }
-    visitPost(DesignatedTypeSyntax(unsafeCasting: node))
-  }
-
-  @inline(never)
   private func visitDictionaryElementListSyntaxImpl(_ node: Syntax) {
     if visit(DictionaryElementListSyntax(unsafeCasting: node)) == .visitChildren {
       visitChildren(node)
@@ -6180,10 +6140,6 @@ open class SyntaxVisitor {
       return self.visitDeinitializerEffectSpecifiersSyntaxImpl(_:)
     case .derivativeAttributeArguments:
       return self.visitDerivativeAttributeArgumentsSyntaxImpl(_:)
-    case .designatedTypeList:
-      return self.visitDesignatedTypeListSyntaxImpl(_:)
-    case .designatedType:
-      return self.visitDesignatedTypeSyntaxImpl(_:)
     case .dictionaryElementList:
       return self.visitDictionaryElementListSyntaxImpl(_:)
     case .dictionaryElement:
@@ -6782,10 +6738,6 @@ open class SyntaxVisitor {
       self.visitDeinitializerEffectSpecifiersSyntaxImpl(node)
     case .derivativeAttributeArguments:
       self.visitDerivativeAttributeArgumentsSyntaxImpl(node)
-    case .designatedTypeList:
-      self.visitDesignatedTypeListSyntaxImpl(node)
-    case .designatedType:
-      self.visitDesignatedTypeSyntaxImpl(node)
     case .dictionaryElementList:
       self.visitDictionaryElementListSyntaxImpl(node)
     case .dictionaryElement:

@@ -341,13 +341,12 @@ public struct OperatorDeclSyntax: DeclSyntaxProtocol, SyntaxHashable, _LeafDeclS
 
 // MARK: - OperatorPrecedenceAndTypesSyntax
 
-/// A clause to specify precedence group in infix operator declarations, and designated types in any operator declaration.
+/// A clause to specify the precedence group in an infix operator declaration.
 ///
 /// ### Children
 /// 
 ///  - `colon`: `:`
 ///  - `precedenceGroup`: `<identifier>`
-///  - `designatedTypes`: ``DesignatedTypeListSyntax``
 ///
 /// ### Contained in
 /// 
@@ -374,7 +373,6 @@ public struct OperatorPrecedenceAndTypesSyntax: SyntaxProtocol, SyntaxHashable, 
   /// - Parameters:
   ///   - leadingTrivia: Trivia to be prepended to the leading trivia of the node’s first token. If the node is empty, there is no token to attach the trivia to and the parameter is ignored.
   ///   - precedenceGroup: The precedence group for this operator
-  ///   - designatedTypes: The designated types associated with this operator.
   ///   - trailingTrivia: Trivia to be appended to the trailing trivia of the node’s last token. If the node is empty, there is no token to attach the trivia to and the parameter is ignored.
   public init(
     leadingTrivia: Trivia? = nil,
@@ -382,9 +380,7 @@ public struct OperatorPrecedenceAndTypesSyntax: SyntaxProtocol, SyntaxHashable, 
     colon: TokenSyntax = .colonToken(),
     _ unexpectedBetweenColonAndPrecedenceGroup: UnexpectedNodesSyntax? = nil,
     precedenceGroup: TokenSyntax,
-    _ unexpectedBetweenPrecedenceGroupAndDesignatedTypes: UnexpectedNodesSyntax? = nil,
-    designatedTypes: DesignatedTypeListSyntax,
-    _ unexpectedAfterDesignatedTypes: UnexpectedNodesSyntax? = nil,
+    _ unexpectedAfterPrecedenceGroup: UnexpectedNodesSyntax? = nil,
     trailingTrivia: Trivia? = nil
   ) {
     // Extend the lifetime of all parameters so their arenas don't get destroyed
@@ -394,18 +390,14 @@ public struct OperatorPrecedenceAndTypesSyntax: SyntaxProtocol, SyntaxHashable, 
       colon,
       unexpectedBetweenColonAndPrecedenceGroup,
       precedenceGroup,
-      unexpectedBetweenPrecedenceGroupAndDesignatedTypes,
-      designatedTypes,
-      unexpectedAfterDesignatedTypes
+      unexpectedAfterPrecedenceGroup
     ))) { (arena, _) in
       let layout: [RawSyntax?] = [
         unexpectedBeforeColon?.raw,
         colon.raw,
         unexpectedBetweenColonAndPrecedenceGroup?.raw,
         precedenceGroup.raw,
-        unexpectedBetweenPrecedenceGroupAndDesignatedTypes?.raw,
-        designatedTypes.raw,
-        unexpectedAfterDesignatedTypes?.raw
+        unexpectedAfterPrecedenceGroup?.raw
       ]
       let raw = RawSyntax.makeLayout(
         kind: SyntaxKind.operatorPrecedenceAndTypes,
@@ -462,7 +454,7 @@ public struct OperatorPrecedenceAndTypesSyntax: SyntaxProtocol, SyntaxHashable, 
     }
   }
 
-  public var unexpectedBetweenPrecedenceGroupAndDesignatedTypes: UnexpectedNodesSyntax? {
+  public var unexpectedAfterPrecedenceGroup: UnexpectedNodesSyntax? {
     get {
       return Syntax(self).child(at: 4)?.cast(UnexpectedNodesSyntax.self)
     }
@@ -471,60 +463,12 @@ public struct OperatorPrecedenceAndTypesSyntax: SyntaxProtocol, SyntaxHashable, 
     }
   }
 
-  /// The designated types associated with this operator.
-  public var designatedTypes: DesignatedTypeListSyntax {
-    get {
-      return Syntax(self).child(at: 5)!.cast(DesignatedTypeListSyntax.self)
-    }
-    set(value) {
-      self = Syntax(self).replacingChild(at: 5, with: Syntax(value), rawAllocationArena: RawSyntaxArena()).cast(OperatorPrecedenceAndTypesSyntax.self)
-    }
-  }
-
-  /// Adds the provided `element` to the node's `designatedTypes`
-  /// collection.
-  ///
-  /// - param element: The new `DesignatedTypeElement` to add to the node's
-  ///                  `designatedTypes` collection.
-  /// - returns: A copy of the receiver with the provided `DesignatedTypeElement`
-  ///            appended to its `designatedTypes` collection.
-  @available(*, deprecated, message: "Use node.designatedTypes.append(newElement) instead")
-  public func addDesignatedTypeElement(_ element: DesignatedTypeSyntax) -> OperatorPrecedenceAndTypesSyntax {
-    var collection: RawSyntax
-    let arena = RawSyntaxArena()
-    if let col = raw.layoutView!.realChild(at: 2) {
-      collection = col.layoutView!.appending(element.raw, arena: arena)
-    } else {
-      collection = RawSyntax.makeLayout(kind: SyntaxKind.designatedTypeList,
-                                        from: [element.raw], arena: arena)
-    }
-    return Syntax(self)
-      .replacingChild(
-        at: 5,
-        with: collection,
-        rawNodeArena: arena,
-        rawAllocationArena: arena
-      )
-      .cast(OperatorPrecedenceAndTypesSyntax.self)
-  }
-
-  public var unexpectedAfterDesignatedTypes: UnexpectedNodesSyntax? {
-    get {
-      return Syntax(self).child(at: 6)?.cast(UnexpectedNodesSyntax.self)
-    }
-    set(value) {
-      self = Syntax(self).replacingChild(at: 6, with: Syntax(value), rawAllocationArena: RawSyntaxArena()).cast(OperatorPrecedenceAndTypesSyntax.self)
-    }
-  }
-
   public static let structure: SyntaxNodeStructure = .layout([
     \Self.unexpectedBeforeColon,
     \Self.colon,
     \Self.unexpectedBetweenColonAndPrecedenceGroup,
     \Self.precedenceGroup,
-    \Self.unexpectedBetweenPrecedenceGroupAndDesignatedTypes,
-    \Self.designatedTypes,
-    \Self.unexpectedAfterDesignatedTypes
+    \Self.unexpectedAfterPrecedenceGroup
   ])
 }
 

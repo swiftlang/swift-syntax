@@ -248,9 +248,7 @@ struct RawOperatorPrecedenceAndTypesSyntax: RawSyntaxNodeProtocol {
     colon: RawTokenSyntax,
     _ unexpectedBetweenColonAndPrecedenceGroup: RawUnexpectedNodesSyntax? = nil,
     precedenceGroup: RawTokenSyntax,
-    _ unexpectedBetweenPrecedenceGroupAndDesignatedTypes: RawUnexpectedNodesSyntax? = nil,
-    designatedTypes: RawDesignatedTypeListSyntax,
-    _ unexpectedAfterDesignatedTypes: RawUnexpectedNodesSyntax? = nil,
+    _ unexpectedAfterPrecedenceGroup: RawUnexpectedNodesSyntax? = nil,
     arena: __shared RawSyntaxArena
   ) {
     self.init(unchecked: RawSyntax.makeOperatorPrecedenceAndTypes(
@@ -258,9 +256,7 @@ struct RawOperatorPrecedenceAndTypesSyntax: RawSyntaxNodeProtocol {
       colon: colon.raw,
       unexpectedBetweenColonAndPrecedenceGroup?.raw,
       precedenceGroup: precedenceGroup.raw,
-      unexpectedBetweenPrecedenceGroupAndDesignatedTypes?.raw,
-      designatedTypes: designatedTypes.raw,
-      unexpectedAfterDesignatedTypes?.raw,
+      unexpectedAfterPrecedenceGroup?.raw,
       arena: arena
     ))
   }
@@ -281,16 +277,8 @@ struct RawOperatorPrecedenceAndTypesSyntax: RawSyntaxNodeProtocol {
     layoutView.realChild(at: 1).map(RawTokenSyntax.init(raw:))!
   }
 
-  var unexpectedBetweenPrecedenceGroupAndDesignatedTypes: RawUnexpectedNodesSyntax? {
+  var unexpectedAfterPrecedenceGroup: RawUnexpectedNodesSyntax? {
     layoutView.unexpectedSlot(at: 2).map(RawUnexpectedNodesSyntax.init(raw:))
-  }
-
-  var designatedTypes: RawDesignatedTypeListSyntax {
-    layoutView.realChild(at: 2).map(RawDesignatedTypeListSyntax.init(raw:))!
-  }
-
-  var unexpectedAfterDesignatedTypes: RawUnexpectedNodesSyntax? {
-    layoutView.unexpectedSlot(at: 3).map(RawUnexpectedNodesSyntax.init(raw:))
   }
 }
 

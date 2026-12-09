@@ -685,12 +685,17 @@ final class DeclarationTests: ParserTestCase {
 
     assertParse(
       """
-      infix operator  <*<<< : MediumPrecedence, &
+      infix operator  <*<<< : MediumPrecedence1️⃣, &
       prefix operator ^^ : PrefixMagicOperatorProtocol
-      infix operator  <*< : MediumPrecedence, InfixMagicOperatorProtocol
+      infix operator  <*< : MediumPrecedence2️⃣, InfixMagicOperatorProtocol
       postfix operator ^^ : PostfixMagicOperatorProtocol
-      infix operator ^^ : PostfixMagicOperatorProtocol, Class, Struct
-      """
+      infix operator ^^ : PostfixMagicOperatorProtocol3️⃣, Class, Struct
+      """,
+      diagnostics: [
+        DiagnosticSpec(locationMarker: "1️⃣", message: "unexpected code ', &' in source file"),
+        DiagnosticSpec(locationMarker: "2️⃣", message: "unexpected code ', InfixMagicOperatorProtocol' in source file"),
+        DiagnosticSpec(locationMarker: "3️⃣", message: "unexpected code ', Class, Struct' in source file"),
+      ]
     )
   }
 

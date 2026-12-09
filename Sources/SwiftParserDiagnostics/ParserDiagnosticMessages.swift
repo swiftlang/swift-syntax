@@ -770,6 +770,9 @@ extension NoteMessage where Self == StaticParserNote {
   public static var calleeIsHere: Self {
     .init("callee is here")
   }
+  public static var meantToUseDoStatement: Self {
+    .init("did you mean to use a 'do' statement?")
+  }
   public static var shouldMatchIndentationOfClosingQuote: Self {
     .init("should match indentation here")
   }
@@ -808,9 +811,6 @@ extension FixItMessage where Self == StaticParserFixIt {
   }
   public static var insertBackslash: Self {
     .init(#"insert '\'"#)
-  }
-  public static var insertDo: Self {
-    .init("insert 'do'")
   }
   public static var insertNewline: Self {
     .init("insert newline")

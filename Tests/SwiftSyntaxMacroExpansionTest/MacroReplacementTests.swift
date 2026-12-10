@@ -35,6 +35,74 @@ final class MacroReplacementTests: XCTestCase {
     XCTAssertEqual(replacements[1].parameterIndex, 0)
   }
 
+  func testMacroDefinitionBacktickedParameterReference() throws {
+    let macro: DeclSyntax =
+      """
+      macro expand1(default: Int, `b`: Int, c: Int) = #otherMacro(first: `default`, second: b, third: `c`)
+      """
+
+    let use: ExprSyntax =
+      """
+      #expand1(default: 1, b: 2, c: 3)
+      """
+
+    let macroDecl = macro.cast(MacroDeclSyntax.self)
+    let definition = try macroDecl.checkDefinition()
+    guard case let .expansion(expansion, replacements, genericReplacements) = definition else {
+      XCTFail("not an expansion definition")
+      fatalError()
+    }
+
+    XCTAssertEqual(replacements.map(\.parameterIndex), [0, 1, 2])
+
+    let expandedSyntax = macroDecl.expand(
+      use.as(MacroExpansionExprSyntax.self)!,
+      definition: expansion,
+      replacements: replacements,
+      genericReplacements: genericReplacements
+    )
+    assertStringsEqualWithDiff(
+      expandedSyntax.description,
+      """
+      #otherMacro(first: 1, second: 2, third: 3)
+      """
+    )
+  }
+
+  func testMacroGenericArgumentExpansionBacktickedParameter() throws {
+    let macro: DeclSyntax =
+      """
+      macro gen<A, `B`>(a: A, b: B) = #otherMacro<`A`, B>(first: a, second: b)
+      """
+
+    let use: ExprSyntax =
+      """
+      #gen<Int, String>(a: 5, b: "Hello")
+      """
+
+    let macroDecl = macro.cast(MacroDeclSyntax.self)
+    let definition = try macroDecl.checkDefinition()
+    guard case let .expansion(expansion, replacements, genericReplacements) = definition else {
+      XCTFail("not an expansion definition")
+      return
+    }
+
+    XCTAssertEqual(genericReplacements.map(\.parameterIndex), [0, 1])
+
+    let expandedSyntax = macroDecl.expand(
+      use.as(MacroExpansionExprSyntax.self)!,
+      definition: expansion,
+      replacements: replacements,
+      genericReplacements: genericReplacements
+    )
+    assertStringsEqualWithDiff(
+      expandedSyntax.description,
+      """
+      #otherMacro<Int, String>(first: 5, second: "Hello")
+      """
+    )
+  }
+
   func testMacroDefinitionBad() throws {
     let macro: DeclSyntax =
       """

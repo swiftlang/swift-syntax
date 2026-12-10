@@ -122,7 +122,7 @@ private class ParameterReplacementVisitor: OnlyLiteralExprChecker {
         return false
       }
 
-      return baseName.text == parameterName.text
+      return baseName.isSameName(as: parameterName)
     }
 
     guard let (parameterIndex, _) = matchedParameter else {
@@ -159,7 +159,7 @@ private class ParameterReplacementVisitor: OnlyLiteralExprChecker {
     }
 
     let matchedParameter = genericParameterClause.parameters.enumerated().first { (index, parameter) in
-      return parameter.name.text == baseName.text
+      return parameter.name.isSameName(as: baseName)
     }
 
     guard let (parameterIndex, _) = matchedParameter else {
@@ -188,6 +188,14 @@ private class ParameterReplacementVisitor: OnlyLiteralExprChecker {
     )
 
     return .skipChildren
+  }
+}
+
+extension TokenSyntax {
+  /// Whether this token and `other` spell the same name, ignoring backticks,
+  /// so that a reference `` `default` `` matches a parameter named `default`.
+  fileprivate func isSameName(as other: TokenSyntax) -> Bool {
+    return (self.identifier?.name ?? self.text) == (other.identifier?.name ?? other.text)
   }
 }
 

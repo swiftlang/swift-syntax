@@ -205,19 +205,6 @@ extension DeclNameArgumentListSyntax {
   }
 }
 
-// MARK: - DesignatedTypeListBuilder
-
-@resultBuilder
-public struct DesignatedTypeListBuilder: ListBuilder {
-  public typealias FinalResult = DesignatedTypeListSyntax
-}
-
-extension DesignatedTypeListSyntax {
-  public init(@DesignatedTypeListBuilder itemsBuilder: () throws -> DesignatedTypeListSyntax) rethrows {
-    self = try itemsBuilder()
-  }
-}
-
 // MARK: - DictionaryElementListBuilder
 
 @resultBuilder

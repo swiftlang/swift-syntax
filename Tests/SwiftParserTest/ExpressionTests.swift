@@ -127,6 +127,51 @@ final class ExpressionTests: ParserTestCase {
     assertParse("compactMap { (parserDiag) in }")
   }
 
+  func testTrailingClosureAfterNewlines() {
+    // One line break is fine.
+    assertParse(
+      """
+      foo
+      { bar }
+      """
+    )
+
+    assertParse(
+      """
+      ℹ️foo
+
+      1️⃣{ bar }
+      """,
+      diagnostics: [
+        DiagnosticSpec(
+          message: "braces here form a trailing closure separated from its callee by multiple newlines",
+          severity: .warning,
+          notes: [NoteSpec(message: "callee is here")]
+        )
+      ]
+    )
+
+    // A comment on the line in between still separates them.
+    assertParse(
+      """
+      2️⃣foo.map
+      // comment
+      1️⃣{ $0 + 1 }
+      """,
+      diagnostics: [
+        DiagnosticSpec(
+          locationMarker: "1️⃣",
+          message: "braces here form a trailing closure separated from its callee by multiple newlines",
+          severity: .warning,
+          notes: [
+            NoteSpec(locationMarker: "2️⃣", message: "callee is here"),
+            NoteSpec(locationMarker: "1️⃣", message: "did you mean to use a 'do' statement?"),
+          ]
+        )
+      ]
+    )
+  }
+
   func testCollectionTrailingClosureInits() {
     assertParse(
       "let value = 1️⃣[Foo] { bar }",

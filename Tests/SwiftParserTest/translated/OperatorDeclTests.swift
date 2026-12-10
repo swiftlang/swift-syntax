@@ -574,8 +574,11 @@ final class OperatorDeclTests: ParserTestCase {
     assertParse(
       """
       protocol Proto {}
-      infix operator *<*< : F, Proto
-      """
+      infix operator *<*< : F1️⃣, Proto
+      """,
+      diagnostics: [
+        DiagnosticSpec(message: "unexpected code ', Proto' in source file")
+      ]
     )
   }
 

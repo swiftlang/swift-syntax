@@ -1694,8 +1694,6 @@ extension Syntax {
       .node(DeinitializerDeclSyntax.self),
       .node(DeinitializerEffectSpecifiersSyntax.self),
       .node(DerivativeAttributeArgumentsSyntax.self),
-      .node(DesignatedTypeListSyntax.self),
-      .node(DesignatedTypeSyntax.self),
       .node(DictionaryElementListSyntax.self),
       .node(DictionaryElementSyntax.self),
       .node(DictionaryExprSyntax.self),

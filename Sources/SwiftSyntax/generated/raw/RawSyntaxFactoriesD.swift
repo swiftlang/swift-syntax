@@ -289,32 +289,6 @@ extension RawSyntax {
   }
 
   @_spi(RawSyntax)
-  public static func makeDesignatedType(
-    _ unexpectedBeforeLeadingComma: RawSyntax?,
-    leadingComma: RawSyntax,
-    _ unexpectedBetweenLeadingCommaAndName: RawSyntax?,
-    name: RawSyntax,
-    _ unexpectedAfterName: RawSyntax?,
-    arena: __shared RawSyntaxArena
-  ) -> RawSyntax {
-    let hasUnexpected = unexpectedBeforeLeadingComma != nil || unexpectedBetweenLeadingCommaAndName != nil || unexpectedAfterName != nil
-    return RawSyntax.makeLayout(
-      kind: .designatedType,
-      childCount: 2,
-      storage: hasUnexpected ? .layoutWithUnexpected : .layout,
-      arena: arena
-    ) { layout in
-      layout.initializeElement(at: 0, to: leadingComma)
-      layout.initializeElement(at: 1, to: name)
-      if hasUnexpected {
-        layout.initializeElement(at: 2, to: unexpectedBeforeLeadingComma)
-        layout.initializeElement(at: 3, to: unexpectedBetweenLeadingCommaAndName)
-        layout.initializeElement(at: 4, to: unexpectedAfterName)
-      }
-    }
-  }
-
-  @_spi(RawSyntax)
   public static func makeDictionaryElement(
     _ unexpectedBeforeKey: RawSyntax?,
     key: RawSyntax,

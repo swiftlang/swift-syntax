@@ -616,37 +616,6 @@ public struct DeclNameArgumentListSyntax: SyntaxCollection, SyntaxHashable {
 
 /// ### Children
 /// 
-/// ``DesignatedTypeSyntax`` `*`
-///
-/// ### Contained in
-/// 
-///  - ``OperatorPrecedenceAndTypesSyntax``.``OperatorPrecedenceAndTypesSyntax/designatedTypes``
-public struct DesignatedTypeListSyntax: SyntaxCollection, SyntaxHashable {
-  public typealias Element = DesignatedTypeSyntax
-
-  public let _syntaxNode: Syntax
-
-  static func isKindOf(_ kind: SyntaxKind) -> Bool {
-    return kind == .designatedTypeList
-  }
-
-  public init?(_ node: some SyntaxProtocol) {
-    guard Self.isKindOf(node.raw.kind) else {
-      return nil
-    }
-    self._syntaxNode = node._syntaxNode
-  }
-
-  @_transparent
-  init(unsafeCasting node: Syntax) {
-    self._syntaxNode = node
-  }
-
-  public static let syntaxKind = SyntaxKind.designatedTypeList
-}
-
-/// ### Children
-/// 
 /// ``DictionaryElementSyntax`` `*`
 ///
 /// ### Contained in

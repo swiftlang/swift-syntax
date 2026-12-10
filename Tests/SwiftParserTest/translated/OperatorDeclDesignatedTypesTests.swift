@@ -14,7 +14,8 @@
 
 import XCTest
 
-// TODO: Designated operator types are only valid in langauge mode 4. We should disallow them in language mode 5.
+// Designated types are no longer part of the language, so an operator
+// declaration ends before the comma that would have introduced them.
 
 final class OperatorDeclDesignatedTypesTests: ParserTestCase {
   func testOperatorDeclDesignatedTypes1() {
@@ -69,9 +70,12 @@ final class OperatorDeclDesignatedTypesTests: ParserTestCase {
     assertParse(
       """
       prefix operator ^^ : PrefixMagicOperatorProtocol
-      infix operator  <*< : MediumPrecedence, InfixMagicOperatorProtocol
+      infix operator  <*< : MediumPrecedence1️⃣, InfixMagicOperatorProtocol
       postfix operator ^^ : PostfixMagicOperatorProtocol
-      """
+      """,
+      diagnostics: [
+        DiagnosticSpec(message: "unexpected code ', InfixMagicOperatorProtocol' in source file")
+      ]
     )
   }
 
@@ -96,8 +100,11 @@ final class OperatorDeclDesignatedTypesTests: ParserTestCase {
   func testOperatorDeclDesignatedTypes9() {
     assertParse(
       """
-      infix operator **+> : MediumPrecedence, UndeclaredProtocol
-      """
+      infix operator **+> : MediumPrecedence1️⃣, UndeclaredProtocol
+      """,
+      diagnostics: [
+        DiagnosticSpec(message: "unexpected code ', UndeclaredProtocol' in source file")
+      ]
     )
   }
 
@@ -158,8 +165,11 @@ final class OperatorDeclDesignatedTypesTests: ParserTestCase {
   func testOperatorDeclDesignatedTypes16() {
     assertParse(
       """
-      infix operator  <*<<< : MediumPrecedence, &
-      """
+      infix operator  <*<<< : MediumPrecedence1️⃣, &
+      """,
+      diagnostics: [
+        DiagnosticSpec(message: "unexpected code ', &' in source file")
+      ]
     )
   }
 
@@ -175,21 +185,32 @@ final class OperatorDeclDesignatedTypesTests: ParserTestCase {
   func testOperatorDeclDesignatedTypes18() {
     assertParse(
       """
-      infix operator ^%*%^ : MediumPrecedence, Struct, Class
-      infix operator ^%*%% : Struct, Class
-      prefix operator %^*^^ : Struct, Class
-      postfix operator ^^*^% : Struct, Class
-      prefix operator %%*^^ : LowPrecedence, Class
-      postfix operator ^^*%% : MediumPrecedence, Class
-      """
+      infix operator ^%*%^ : MediumPrecedence1️⃣, Struct, Class
+      infix operator ^%*%% : Struct2️⃣, Class
+      prefix operator %^*^^ : Struct3️⃣, Class
+      postfix operator ^^*^% : Struct4️⃣, Class
+      prefix operator %%*^^ : LowPrecedence5️⃣, Class
+      postfix operator ^^*%% : MediumPrecedence6️⃣, Class
+      """,
+      diagnostics: [
+        DiagnosticSpec(locationMarker: "1️⃣", message: "unexpected code ', Struct, Class' in source file"),
+        DiagnosticSpec(locationMarker: "2️⃣", message: "unexpected code ', Class' in source file"),
+        DiagnosticSpec(locationMarker: "3️⃣", message: "unexpected code ', Class' in source file"),
+        DiagnosticSpec(locationMarker: "4️⃣", message: "unexpected code ', Class' in source file"),
+        DiagnosticSpec(locationMarker: "5️⃣", message: "unexpected code ', Class' in source file"),
+        DiagnosticSpec(locationMarker: "6️⃣", message: "unexpected code ', Class' in source file"),
+      ]
     )
   }
 
   func testOperatorDeclDesignatedTypes19() {
     assertParse(
       """
-      infix operator <*<>*> : AdditionPrecedence,
-      """
+      infix operator <*<>*> : AdditionPrecedence1️⃣,
+      """,
+      diagnostics: [
+        DiagnosticSpec(message: "unexpected code ',' in source file")
+      ]
     )
   }
 

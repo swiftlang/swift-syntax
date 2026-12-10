@@ -95,8 +95,6 @@ public enum SyntaxNodeKind: String, CaseIterable, IdentifierConvertible, TypeCon
   case deinitializerDecl
   case deinitializerEffectSpecifiers
   case derivativeAttributeArguments
-  case designatedType
-  case designatedTypeList
   case dictionaryElement
   case dictionaryElementList
   case dictionaryExpr
@@ -423,7 +421,6 @@ public enum SyntaxNodeKind: String, CaseIterable, IdentifierConvertible, TypeCon
     case .declReferenceExpr: return "identifierExpr"
     case .deinitializerEffectSpecifiers: return "deinitEffectSpecifiers"
     case .derivativeAttributeArguments: return "derivativeRegistrationAttributeArguments"
-    case .designatedType: return "designatedTypeElement"
     case .differentiabilityArgument: return "differentiabilityParam"
     case .differentiabilityArgumentList: return "differentiabilityParamList"
     case .differentiabilityArguments: return "differentiabilityParams"

@@ -226,8 +226,6 @@ allows Swift tools to parse, inspect, generate, and transform Swift source code.
 - <doc:SwiftSyntax/DeclModifierSyntax>
 - <doc:SwiftSyntax/DeclNameArgumentListSyntax>
 - <doc:SwiftSyntax/DeclNameArgumentSyntax>
-- <doc:SwiftSyntax/DesignatedTypeListSyntax>
-- <doc:SwiftSyntax/DesignatedTypeSyntax>
 - <doc:SwiftSyntax/DictionaryElementListSyntax>
 - <doc:SwiftSyntax/DictionaryElementSyntax>
 - <doc:SwiftSyntax/DifferentiabilityArgumentListSyntax>

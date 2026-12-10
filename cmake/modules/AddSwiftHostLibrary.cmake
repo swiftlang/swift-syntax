@@ -106,9 +106,7 @@ function(add_swift_syntax_library name)
 
   if(SWIFT_HOST_LIBRARIES_RPATH)
     # Don't add builder's stdlib RPATH automatically.
-    target_link_options(${target} PRIVATE
-      $<$<LINK_LANGUAGE:Swift>:-no-toolchain-stdlib-rpath>
-    )
+    target_compile_options(${target} PRIVATE -no-toolchain-stdlib-rpath)
     set_property(TARGET ${target}
       PROPERTY INSTALL_RPATH "${SWIFT_HOST_LIBRARIES_RPATH}"
     )

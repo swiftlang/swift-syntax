@@ -154,8 +154,25 @@ extension FixIt.MultiNodeChange {
 // MARK: - Make present
 
 class PresentMakingFormatter: BasicFormat {
-  init() {
+  typealias MovedTrivia = [SyntaxIdentifier: (leading: Trivia?, trailing: Trivia?)]
+  private let movedTrivia: MovedTrivia
+
+  init(movedTrivia: MovedTrivia) {
+    self.movedTrivia = movedTrivia
     super.init(viewMode: .fixedUp)
+  }
+
+  override func visit(_ token: TokenSyntax) -> TokenSyntax {
+    var present = super.visit(token)
+    if let trivia = movedTrivia[token.id] {
+      if let leading = trivia.leading {
+        present.leadingTrivia = leading
+      }
+      if let trailing = trivia.trailing {
+        present.trailingTrivia = trailing
+      }
+    }
+    return present
   }
 
   override func isMutable(_ token: TokenSyntax) -> Bool {
@@ -204,9 +221,10 @@ extension FixIt.MultiNodeChange {
     leadingTrivia: Trivia? = nil,
     trailingTrivia: Trivia? = nil,
     tokenKind: TokenKind? = nil,
-    carriesPreviousComment: Bool = true
+    carriesPreviousComment: Bool = true,
+    movedTrivia: PresentMakingFormatter.MovedTrivia = [:]
   ) -> Self {
-    var presentNode = PresentMakingFormatter().rewrite(node, detach: true)
+    var presentNode = PresentMakingFormatter(movedTrivia: movedTrivia).rewrite(node, detach: true)
 
     // Spell a token differently from its missing placeholder.
     if let tokenKind, let token = presentNode.as(TokenSyntax.self) {
@@ -259,5 +277,31 @@ extension FixIt.MultiNodeChange {
     )
 
     return FixIt.MultiNodeChange(primitiveChanges: changes)
+  }
+}
+
+extension FixIt.MultiNodeChange {
+  /// Move a run of tokens without reformatting its interior. If either side
+  /// isn't a single matching run, keep the independent insertion/removal edits.
+  static func moveConsecutiveTokens(_ source: [TokenSyntax], to destinations: [some SyntaxProtocol]) -> [Self]? {
+    guard source.count > 1 else { return nil }
+    let target = destinations.flatMap { $0.tokens(viewMode: .fixedUp) }
+    guard source.elementsEqual(target, by: { $0.tokenKind == $1.tokenKind }),
+      zip(source, source.dropFirst()).allSatisfy({ $0.nextToken(viewMode: .sourceAccurate) == $1 }),
+      zip(target, target.dropFirst()).allSatisfy({ $0.nextToken(viewMode: .fixedUp) == $1 })
+    else {
+      return nil
+    }
+
+    // Only the trivia between moved tokens belongs to the run. Let makeMissing
+    // and makePresent handle its outer edges in their respective contexts.
+    var movedTrivia = PresentMakingFormatter.MovedTrivia()
+    for i in source.indices {
+      movedTrivia[target[i].id] = (
+        leading: i == source.startIndex ? nil : source[i].leadingTrivia,
+        trailing: i == source.count - 1 ? nil : source[i].trailingTrivia
+      )
+    }
+    return [.makeMissing(source)] + destinations.map { .makePresent($0, movedTrivia: movedTrivia) }
   }
 }

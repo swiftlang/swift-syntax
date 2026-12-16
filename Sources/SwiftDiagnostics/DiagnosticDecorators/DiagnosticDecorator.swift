@@ -64,6 +64,8 @@ protocol DiagnosticDecorator {
   ///         This allows for a variety of techniques to be used, such as ANSI codes for color
   ///         and additional lines for contextual emphasis, which will be combined during the rendering process.
   func decorateHighlight(_ highlight: String) -> (highlightedSourceCode: String, additionalHighlightedLine: String?)
+
+  func decorateDiagnosticMessage(_ diagnosticMessage: DiagnosticMessage) -> String
 }
 
 extension DiagnosticDecorator {

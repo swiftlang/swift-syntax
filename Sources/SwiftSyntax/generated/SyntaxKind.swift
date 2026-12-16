@@ -94,8 +94,6 @@ public enum SyntaxKind: Sendable {
   case deinitializerDecl
   case deinitializerEffectSpecifiers
   case derivativeAttributeArguments
-  case designatedTypeList
-  case designatedType
   case dictionaryElementList
   case dictionaryElement
   case dictionaryExpr
@@ -358,8 +356,6 @@ public enum SyntaxKind: Sendable {
       return true
     case .declNameArgumentList:
       return true
-    case .designatedTypeList:
-      return true
     case .dictionaryElementList:
       return true
     case .differentiabilityArgumentList:
@@ -567,8 +563,6 @@ public enum SyntaxKind: Sendable {
     case .deinitializerEffectSpecifiers:
       return true
     case .derivativeAttributeArguments:
-      return true
-    case .designatedType:
       return true
     case .dictionaryElement:
       return true
@@ -1110,10 +1104,6 @@ public enum SyntaxKind: Sendable {
       return DeinitializerEffectSpecifiersSyntax.self
     case .derivativeAttributeArguments:
       return DerivativeAttributeArgumentsSyntax.self
-    case .designatedTypeList:
-      return DesignatedTypeListSyntax.self
-    case .designatedType:
-      return DesignatedTypeSyntax.self
     case .dictionaryElementList:
       return DictionaryElementListSyntax.self
     case .dictionaryElement:
@@ -1710,10 +1700,6 @@ public enum SyntaxKind: Sendable {
       return "DeinitializerEffectSpecifiersSyntax"
     case .derivativeAttributeArguments:
       return "DerivativeAttributeArgumentsSyntax"
-    case .designatedTypeList:
-      return "DesignatedTypeListSyntax"
-    case .designatedType:
-      return "DesignatedTypeSyntax"
     case .dictionaryElementList:
       return "DictionaryElementListSyntax"
     case .dictionaryElement:
@@ -2310,10 +2296,6 @@ public enum SyntaxKind: Sendable {
       return "deinitializerEffectSpecifiers"
     case .derivativeAttributeArguments:
       return "derivativeAttributeArguments"
-    case .designatedTypeList:
-      return "designatedTypeList"
-    case .designatedType:
-      return "designatedType"
     case .dictionaryElementList:
       return "dictionaryElementList"
     case .dictionaryElement:

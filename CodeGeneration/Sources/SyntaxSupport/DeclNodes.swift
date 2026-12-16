@@ -559,29 +559,6 @@ public let DECL_NODES: [Node] = [
   ),
 
   Node(
-    kind: .designatedType,
-    base: .syntax,
-    nameForDiagnostics: nil,
-    children: [
-      Child(
-        name: "leadingComma",
-        kind: .token(choices: [.token(.comma)])
-      ),
-      Child(
-        name: "name",
-        kind: .node(kind: .token)
-      ),
-    ]
-  ),
-
-  Node(
-    kind: .designatedTypeList,
-    base: .syntaxCollection,
-    nameForDiagnostics: nil,
-    elementChoices: [.designatedType]
-  ),
-
-  Node(
     kind: .editorPlaceholderDecl,
     base: .decl,
     nameForDiagnostics: "editor placeholder",
@@ -1760,8 +1737,7 @@ public let DECL_NODES: [Node] = [
     kind: .operatorPrecedenceAndTypes,
     base: .syntax,
     nameForDiagnostics: nil,
-    documentation:
-      "A clause to specify precedence group in infix operator declarations, and designated types in any operator declaration.",
+    documentation: "A clause to specify the precedence group in an infix operator declaration.",
     children: [
       Child(
         name: "colon",
@@ -1772,11 +1748,6 @@ public let DECL_NODES: [Node] = [
         kind: .token(choices: [.token(.identifier)]),
         nameForDiagnostics: "precedence group",
         documentation: "The precedence group for this operator"
-      ),
-      Child(
-        name: "designatedTypes",
-        kind: .collection(kind: .designatedTypeList, collectionElementName: "DesignatedTypeElement"),
-        documentation: "The designated types associated with this operator."
       ),
     ]
   ),

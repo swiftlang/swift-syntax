@@ -248,6 +248,9 @@ extension DiagnosticMessage where Self == StaticParserError {
   public static var missingConformanceRequirement: Self {
     .init("expected ':' or '==' to indicate a conformance or same-type requirement")
   }
+  public static var missingConditionAfterWhileInRepeatStmt: Self {
+    .init("missing condition in 'while' statement")
+  }
   public static var misspelledAsync: Self {
     .init("expected async specifier; did you mean 'async'?")
   }
@@ -764,6 +767,12 @@ public struct StaticParserNote: NoteMessage {
 
 extension NoteMessage where Self == StaticParserNote {
   /// Please order alphabetically by property name.
+  public static var calleeIsHere: Self {
+    .init("callee is here")
+  }
+  public static var meantToUseDoStatement: Self {
+    .init("did you mean to use a 'do' statement?")
+  }
   public static var shouldMatchIndentationOfClosingQuote: Self {
     .init("should match indentation here")
   }

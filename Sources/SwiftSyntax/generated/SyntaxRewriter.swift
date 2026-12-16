@@ -621,20 +621,6 @@ open class SyntaxRewriter {
     return DerivativeAttributeArgumentsSyntax(unsafeCasting: visitChildren(node._syntaxNode))
   }
 
-  /// Visit a ``DesignatedTypeListSyntax``.
-  ///   - Parameter node: the node that is being visited
-  ///   - Returns: the rewritten node
-  open func visit(_ node: DesignatedTypeListSyntax) -> DesignatedTypeListSyntax {
-    return DesignatedTypeListSyntax(unsafeCasting: visitChildren(node._syntaxNode))
-  }
-
-  /// Visit a ``DesignatedTypeSyntax``.
-  ///   - Parameter node: the node that is being visited
-  ///   - Returns: the rewritten node
-  open func visit(_ node: DesignatedTypeSyntax) -> DesignatedTypeSyntax {
-    return DesignatedTypeSyntax(unsafeCasting: visitChildren(node._syntaxNode))
-  }
-
   /// Visit a ``DictionaryElementListSyntax``.
   ///   - Parameter node: the node that is being visited
   ///   - Returns: the rewritten node
@@ -2597,16 +2583,6 @@ open class SyntaxRewriter {
   }
 
   @inline(never)
-  private func visitDesignatedTypeListSyntaxImpl(_ node: Syntax) -> Syntax {
-    Syntax(visit(DesignatedTypeListSyntax(unsafeCasting: node)))
-  }
-
-  @inline(never)
-  private func visitDesignatedTypeSyntaxImpl(_ node: Syntax) -> Syntax {
-    Syntax(visit(DesignatedTypeSyntax(unsafeCasting: node)))
-  }
-
-  @inline(never)
   private func visitDictionaryElementListSyntaxImpl(_ node: Syntax) -> Syntax {
     Syntax(visit(DictionaryElementListSyntax(unsafeCasting: node)))
   }
@@ -3882,10 +3858,6 @@ open class SyntaxRewriter {
       return self.visitDeinitializerEffectSpecifiersSyntaxImpl(_:)
     case .derivativeAttributeArguments:
       return self.visitDerivativeAttributeArgumentsSyntaxImpl(_:)
-    case .designatedTypeList:
-      return self.visitDesignatedTypeListSyntaxImpl(_:)
-    case .designatedType:
-      return self.visitDesignatedTypeSyntaxImpl(_:)
     case .dictionaryElementList:
       return self.visitDictionaryElementListSyntaxImpl(_:)
     case .dictionaryElement:
@@ -4484,10 +4456,6 @@ open class SyntaxRewriter {
       return visitDeinitializerEffectSpecifiersSyntaxImpl(node)
     case .derivativeAttributeArguments:
       return visitDerivativeAttributeArgumentsSyntaxImpl(node)
-    case .designatedTypeList:
-      return visitDesignatedTypeListSyntaxImpl(node)
-    case .designatedType:
-      return visitDesignatedTypeSyntaxImpl(node)
     case .dictionaryElementList:
       return visitDictionaryElementListSyntaxImpl(node)
     case .dictionaryElement:

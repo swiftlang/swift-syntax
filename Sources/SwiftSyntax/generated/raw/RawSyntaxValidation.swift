@@ -963,19 +963,6 @@ func validateLayout(layout: RawLayoutChildren, as kind: SyntaxKind) {
     assertNoError(kind, 13, verify(layout[13], as: DifferentiabilityWithRespectToArgumentSyntax?.self, isKindOf: DifferentiabilityWithRespectToArgumentSyntax.isKindOf))
     assertNoError(kind, 14, verify(layout[14], as: UnexpectedNodesSyntax?.self, isKindOf: UnexpectedNodesSyntax.isKindOf))
   }
-  func validateDesignatedTypeListSyntax(kind: SyntaxKind, layout: RawLayoutChildren) {
-    for (index, element) in layout.enumerated() {
-      assertNoError(kind, index, verify(element, as: DesignatedTypeListSyntax.Element.self, isKindOf: DesignatedTypeListSyntax.Element.isKindOf))
-    }
-  }
-  func validateDesignatedTypeSyntax(kind: SyntaxKind, layout: RawLayoutChildren) {
-    assert(layout.count == 5)
-    assertNoError(kind, 0, verify(layout[0], as: UnexpectedNodesSyntax?.self, isKindOf: UnexpectedNodesSyntax.isKindOf))
-    assertNoError(kind, 1, verify(layout[1], as: TokenSyntax.self, tokenChoices: [.tokenKind(.comma)]))
-    assertNoError(kind, 2, verify(layout[2], as: UnexpectedNodesSyntax?.self, isKindOf: UnexpectedNodesSyntax.isKindOf))
-    assertNoError(kind, 3, verify(layout[3], as: TokenSyntax.self, isKindOf: TokenSyntax.isKindOf))
-    assertNoError(kind, 4, verify(layout[4], as: UnexpectedNodesSyntax?.self, isKindOf: UnexpectedNodesSyntax.isKindOf))
-  }
   func validateDictionaryElementListSyntax(kind: SyntaxKind, layout: RawLayoutChildren) {
     for (index, element) in layout.enumerated() {
       assertNoError(kind, index, verify(element, as: DictionaryElementListSyntax.Element.self, isKindOf: DictionaryElementListSyntax.Element.isKindOf))
@@ -2218,14 +2205,12 @@ func validateLayout(layout: RawLayoutChildren, as kind: SyntaxKind) {
     assertNoError(kind, 8, verify(layout[8], as: UnexpectedNodesSyntax?.self, isKindOf: UnexpectedNodesSyntax.isKindOf))
   }
   func validateOperatorPrecedenceAndTypesSyntax(kind: SyntaxKind, layout: RawLayoutChildren) {
-    assert(layout.count == 7)
+    assert(layout.count == 5)
     assertNoError(kind, 0, verify(layout[0], as: UnexpectedNodesSyntax?.self, isKindOf: UnexpectedNodesSyntax.isKindOf))
     assertNoError(kind, 1, verify(layout[1], as: TokenSyntax.self, tokenChoices: [.tokenKind(.colon)]))
     assertNoError(kind, 2, verify(layout[2], as: UnexpectedNodesSyntax?.self, isKindOf: UnexpectedNodesSyntax.isKindOf))
     assertNoError(kind, 3, verify(layout[3], as: TokenSyntax.self, tokenChoices: [.tokenKind(.identifier)]))
     assertNoError(kind, 4, verify(layout[4], as: UnexpectedNodesSyntax?.self, isKindOf: UnexpectedNodesSyntax.isKindOf))
-    assertNoError(kind, 5, verify(layout[5], as: DesignatedTypeListSyntax.self, isKindOf: DesignatedTypeListSyntax.isKindOf))
-    assertNoError(kind, 6, verify(layout[6], as: UnexpectedNodesSyntax?.self, isKindOf: UnexpectedNodesSyntax.isKindOf))
   }
   func validateOptionalBindingConditionSyntax(kind: SyntaxKind, layout: RawLayoutChildren) {
     assert(layout.count == 9)
@@ -3313,10 +3298,6 @@ func validateLayout(layout: RawLayoutChildren, as kind: SyntaxKind) {
     validateDeinitializerEffectSpecifiersSyntax(kind: kind, layout: layout)
   case .derivativeAttributeArguments:
     validateDerivativeAttributeArgumentsSyntax(kind: kind, layout: layout)
-  case .designatedTypeList:
-    validateDesignatedTypeListSyntax(kind: kind, layout: layout)
-  case .designatedType:
-    validateDesignatedTypeSyntax(kind: kind, layout: layout)
   case .dictionaryElementList:
     validateDictionaryElementListSyntax(kind: kind, layout: layout)
   case .dictionaryElement:

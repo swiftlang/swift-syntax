@@ -85,9 +85,6 @@ public typealias DeinitEffectSpecifiersSyntax = DeinitializerEffectSpecifiersSyn
 @available(*, deprecated, renamed: "DerivativeAttributeArgumentsSyntax")
 public typealias DerivativeRegistrationAttributeArgumentsSyntax = DerivativeAttributeArgumentsSyntax
 
-@available(*, deprecated, renamed: "DesignatedTypeSyntax")
-public typealias DesignatedTypeElementSyntax = DesignatedTypeSyntax
-
 @available(*, deprecated, renamed: "DifferentiabilityArgumentSyntax")
 public typealias DifferentiabilityParamSyntax = DifferentiabilityArgumentSyntax
 
@@ -339,11 +336,6 @@ extension SyntaxKind {
   @available(*, deprecated, renamed: "DerivativeAttributeArgumentsSyntax")
   public static var derivativeRegistrationAttributeArguments: Self {
     return .derivativeAttributeArguments
-  }
-
-  @available(*, deprecated, renamed: "DesignatedTypeSyntax")
-  public static var designatedTypeElement: Self {
-    return .designatedType
   }
 
   @available(*, deprecated, renamed: "DifferentiabilityArgumentSyntax")

@@ -51,6 +51,41 @@ private func getTokens(between first: TokenSyntax, and second: TokenSyntax) -> [
   return tokens
 }
 
+/// Determines whether a closure refers to its own anonymous parameters
+/// (`$0`, `$1`, ...), ignoring any references within nested closures.
+private class AnonymousClosureParameterFinder: SyntaxAnyVisitor {
+  private let closure: ClosureExprSyntax
+  private var found = false
+
+  private init(closure: ClosureExprSyntax) {
+    self.closure = closure
+    super.init(viewMode: .sourceAccurate)
+  }
+
+  static func usesAnonymousParameters(_ closure: ClosureExprSyntax) -> Bool {
+    let finder = AnonymousClosureParameterFinder(closure: closure)
+    finder.walk(closure)
+    return finder.found
+  }
+
+  override func visitAny(_ node: Syntax) -> SyntaxVisitorContinueKind {
+    if found {
+      return .skipChildren
+    }
+    if node.is(ClosureExprSyntax.self) && node.id != closure.id {
+      return .skipChildren
+    }
+    return .visitChildren
+  }
+
+  override func visit(_ token: TokenSyntax) -> SyntaxVisitorContinueKind {
+    if case .dollarIdentifier = token.tokenKind {
+      found = true
+    }
+    return .skipChildren
+  }
+}
+
 fileprivate extension TokenSyntax {
   /// Assuming this token is a `poundAvailableKeyword` or `poundUnavailableKeyword`
   /// returns the opposite keyword.
@@ -596,6 +631,9 @@ public class ParseDiagnosticsGenerator: SyntaxAnyVisitor {
             // this token and the next.
             return .skipChildren
           }
+        case .trailingClosureAfterNewlines:
+          handleTrailingClosureAfterNewlines(leftBrace: token, tokenDiagnostic: tokenDiagnostic)
+          return .skipChildren
         default:
           break
         }
@@ -611,6 +649,29 @@ public class ParseDiagnosticsGenerator: SyntaxAnyVisitor {
     }
 
     return .skipChildren
+  }
+
+  /// Warn about a trailing closure whose `{` is separated from its callee by
+  /// more than one line, pointing at the callee. A closure that has no
+  /// signature and doesn't use anonymous parameters was more likely meant to
+  /// be a `do` statement, so suggest that in a note. There is no Fix-It: inserting
+  /// `do` changes what the code means.
+  private func handleTrailingClosureAfterNewlines(leftBrace: TokenSyntax, tokenDiagnostic: TokenDiagnostic) {
+    var notes: [Note] = []
+    if let callee = leftBrace.parent?.parent?.firstToken(viewMode: .sourceAccurate) {
+      notes.append(Note(node: Syntax(callee), message: .calleeIsHere))
+    }
+    if let closure = leftBrace.parent?.as(ClosureExprSyntax.self), closure.signature == nil,
+      !AnonymousClosureParameterFinder.usesAnonymousParameters(closure)
+    {
+      notes.append(Note(node: Syntax(leftBrace), message: .meantToUseDoStatement))
+    }
+    addDiagnostic(
+      leftBrace,
+      position: tokenDiagnostic.position(in: leftBrace),
+      tokenDiagnostic.diagnosticMessage(in: leftBrace),
+      notes: notes
+    )
   }
 
   // MARK: - Specialized diagnostic generation
@@ -1593,6 +1654,21 @@ public class ParseDiagnosticsGenerator: SyntaxAnyVisitor {
     return .visitChildren
   }
 
+  public override func visit(_ node: GuardStmtSyntax) -> SyntaxVisitorContinueKind {
+    if shouldSkip(node) {
+      return .skipChildren
+    }
+
+    // A brace after 'guard' starts the body rather than a condition.
+    if node.conditions.only?.condition.is(MissingExprSyntax.self) == true,
+      node.guardKeyword.nextToken(viewMode: .sourceAccurate)?.tokenKind == .leftBrace
+    {
+      addDiagnostic(node.conditions, MissingConditionInStatement(node: node), handledNodes: [node.conditions.id])
+    }
+
+    return .visitChildren
+  }
+
   public override func visit(_ node: GenericParameterSyntax) -> SyntaxVisitorContinueKind {
     if shouldSkip(node) {
       return .skipChildren
@@ -2320,6 +2396,21 @@ public class ParseDiagnosticsGenerator: SyntaxAnyVisitor {
         handledNodes: [node.unexpectedBetweenColonAndValue?.id, node.value.id].compactMap({ $0 })
       )
     }
+    return .visitChildren
+  }
+
+  public override func visit(_ node: RepeatStmtSyntax) -> SyntaxVisitorContinueKind {
+    if shouldSkip(node) {
+      return .skipChildren
+    }
+
+    // A brace after 'while' starts the next statement rather than a condition.
+    if node.condition.is(MissingExprSyntax.self), node.whileKeyword.presence == .present,
+      node.whileKeyword.nextToken(viewMode: .sourceAccurate)?.tokenKind == .leftBrace
+    {
+      addDiagnostic(node.condition, .missingConditionAfterWhileInRepeatStmt, handledNodes: [node.condition.id])
+    }
+
     return .visitChildren
   }
 

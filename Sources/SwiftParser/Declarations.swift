@@ -2004,37 +2004,16 @@ extension Parser {
       identifiersAfterOperatorName.append(consumeAnyToken())
     }
 
-    // Parse (or diagnose) a specified precedence group and/or
-    // designated protocol. These both look like identifiers, so we
-    // parse them both as identifiers here and sort it out in type
-    // checking.
+    // Parse a specified precedence group. Designated types, which used to
+    // follow it after a comma, are no longer part of the language: the
+    // declaration ends before the comma, as it does in the C++ parser.
     let precedenceAndTypes: RawOperatorPrecedenceAndTypesSyntax?
     if let colon = self.consume(if: .colon) {
       let (unexpectedBeforeIdentifier, identifier) = self.expectIdentifier(allowSelfOrCapitalSelfAsIdentifier: true)
-      var types = RawSyntaxNodeListBuilder<RawDesignatedTypeSyntax>()
-      while let comma = self.consume(if: .comma) {
-        // Technically, we should only accept identifiers for the designated
-        // types but the C++ parser accepted anything, which we mimick.
-        // It's not worth fixing since designated types are no longer allowed
-        // anyway.
-        let designatedType = self.consumeAnyToken()
-        types.append(
-          RawDesignatedTypeSyntax(
-            leadingComma: comma,
-            name: designatedType,
-            arena: self.arena
-          ),
-          allocator: self.nodeListAllocator
-        )
-      }
       precedenceAndTypes = RawOperatorPrecedenceAndTypesSyntax(
         colon: colon,
         unexpectedBeforeIdentifier,
         precedenceGroup: identifier,
-        designatedTypes: RawDesignatedTypeListSyntax(
-          elements: types.build(),
-          arena: self.arena
-        ),
         arena: self.arena
       )
     } else {

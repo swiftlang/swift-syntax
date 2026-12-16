@@ -435,12 +435,26 @@ final class RecoveryTests: ParserTestCase {
     assertParse(
       """
       repeat {
-      } while { true }()
+      } while 1️⃣{ true }()
       """,
+      substructure: CodeBlockItemListSyntax {
+        CodeBlockItemSyntax(
+          item: .stmt(
+            StmtSyntax(
+              RepeatStmtSyntax(
+                body: CodeBlockSyntax(statements: []),
+                condition: MissingExprSyntax(placeholder: .identifier("<#expression#>", presence: .missing))
+              )
+            )
+          ),
+          semicolon: .semicolonToken(presence: .missing)
+        )
+        CodeBlockItemSyntax(item: .expr("{ true }()"))
+      },
       diagnostics: [
-        // TODO: Old parser expected error on line 2: missing condition in 'while' statement
         // TODO: Old parser expected error on line 2: consecutive statements on a line must be separated by ';', Fix-It replacements: 10 - 10 = ';'
         // TODO: Old parser expected warning on line 2: result of call to closure returning 'Bool' is unused
+        DiagnosticSpec(message: "missing condition in 'while' statement")
       ]
     )
   }

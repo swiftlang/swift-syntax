@@ -80,26 +80,22 @@ extension RawSyntax {
     colon: RawSyntax,
     _ unexpectedBetweenColonAndPrecedenceGroup: RawSyntax?,
     precedenceGroup: RawSyntax,
-    _ unexpectedBetweenPrecedenceGroupAndDesignatedTypes: RawSyntax?,
-    designatedTypes: RawSyntax,
-    _ unexpectedAfterDesignatedTypes: RawSyntax?,
+    _ unexpectedAfterPrecedenceGroup: RawSyntax?,
     arena: __shared RawSyntaxArena
   ) -> RawSyntax {
-    let hasUnexpected = unexpectedBeforeColon != nil || unexpectedBetweenColonAndPrecedenceGroup != nil || unexpectedBetweenPrecedenceGroupAndDesignatedTypes != nil || unexpectedAfterDesignatedTypes != nil
+    let hasUnexpected = unexpectedBeforeColon != nil || unexpectedBetweenColonAndPrecedenceGroup != nil || unexpectedAfterPrecedenceGroup != nil
     return RawSyntax.makeLayout(
       kind: .operatorPrecedenceAndTypes,
-      childCount: 3,
+      childCount: 2,
       storage: hasUnexpected ? .layoutWithUnexpected : .layout,
       arena: arena
     ) { layout in
       layout.initializeElement(at: 0, to: colon)
       layout.initializeElement(at: 1, to: precedenceGroup)
-      layout.initializeElement(at: 2, to: designatedTypes)
       if hasUnexpected {
-        layout.initializeElement(at: 3, to: unexpectedBeforeColon)
-        layout.initializeElement(at: 4, to: unexpectedBetweenColonAndPrecedenceGroup)
-        layout.initializeElement(at: 5, to: unexpectedBetweenPrecedenceGroupAndDesignatedTypes)
-        layout.initializeElement(at: 6, to: unexpectedAfterDesignatedTypes)
+        layout.initializeElement(at: 2, to: unexpectedBeforeColon)
+        layout.initializeElement(at: 3, to: unexpectedBetweenColonAndPrecedenceGroup)
+        layout.initializeElement(at: 4, to: unexpectedAfterPrecedenceGroup)
       }
     }
   }

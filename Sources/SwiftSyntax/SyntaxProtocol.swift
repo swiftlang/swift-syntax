@@ -300,25 +300,40 @@ extension SyntaxProtocol {
 
   /// Find the syntax token at the given absolute position within this
   /// syntax node or any of its children.
+  ///
+  /// At the end of a source file, this returns the end-of-file token.
   public func token(at position: AbsolutePosition) -> TokenSyntax? {
     // If the position isn't within this node at all, return early.
     guard position >= self.position && position < self.endPosition else {
+      // The end-of-file token is empty, so the position at its end isn't
+      // within its range, but no other token covers it.
+      if position == self.endPosition,
+        let lastToken = self.lastToken(viewMode: .sourceAccurate),
+        lastToken.tokenKind == .endOfFile
+      {
+        return lastToken
+      }
       return nil
     }
 
-    // If we are a token syntax, that's it!
-    if let token = Syntax(self).as(TokenSyntax.self) {
-      return token
-    }
-
-    // Otherwise, it must be one of our children.
-    for child in children(viewMode: .sourceAccurate) {
-      if let token = child.token(at: position) {
+    var node = Syntax(self)
+    while true {
+      // If we are a token syntax, that's it!
+      if let token = node.as(TokenSyntax.self) {
         return token
       }
-    }
 
-    fatalError("Children of syntax node do not cover all positions in it")
+      // Otherwise, it must be one of our children. The children are
+      // contiguous, so the first one that ends after the position contains it.
+      guard
+        let child = node.children(viewMode: .sourceAccurate).first(where: {
+          position < $0.endPosition
+        })
+      else {
+        fatalError("Children of syntax node do not cover all positions in it")
+      }
+      node = child
+    }
   }
 
   /// If the node with the given `syntaxIdentifier` is a (recursive) child of this node, return the node with that

@@ -32,4 +32,18 @@ class AbsolutePositionTests: ParserTestCase {
       }
     }
   }
+
+  public func testTokenAtEndOfFile() {
+    for source in ["func f() {}", "func f() {}\n", "func f() {}\n// comment\n", ""] {
+      let parsed = Parser.parse(source: source)
+      let token = parsed.token(at: AbsolutePosition(utf8Offset: source.utf8.count))
+      XCTAssertEqual(token, parsed.endOfFileToken, "source: \(source.debugDescription)")
+    }
+  }
+
+  public func testTokenAtEndOfNode() throws {
+    let parsed = Parser.parse(source: "let x = 1\nlet y = 2")
+    let firstStatement = try XCTUnwrap(parsed.statements.first)
+    XCTAssertNil(firstStatement.token(at: firstStatement.endPosition))
+  }
 }

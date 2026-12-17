@@ -62,8 +62,10 @@ public struct TokenDiagnostic: Hashable, Sendable {
     /// A trailing closure whose `{` is separated from its callee by more than
     /// one line.
     case trailingClosureAfterNewlines
+    case typeAttributeAppliedToDeclaration
     case unexpectedBlockCommentEnd
     case unicodeCurlyQuote
+    case unknownAttribute
     case unprintableAsciiCharacter
     case unterminatedBlockComment
 
@@ -106,8 +108,10 @@ public struct TokenDiagnostic: Hashable, Sendable {
       case .spaceAtStartOfRegexLiteral: return .error
       case .tokenDiagnosticOffsetOverflow: return .error
       case .trailingClosureAfterNewlines: return .warning
+      case .typeAttributeAppliedToDeclaration: return .error
       case .unexpectedBlockCommentEnd: return .error
       case .unicodeCurlyQuote: return .error
+      case .unknownAttribute: return .error
       case .unprintableAsciiCharacter: return .error
       case .unterminatedBlockComment: return .error
       }

@@ -53,6 +53,78 @@ private func assertFormattingRoundTrips(
 }
 
 final class BasicFormatTest: XCTestCase {
+  func testClosureBodyInMultilineLabeledArgument() {
+    let expression: ExprSyntax = """
+      .init(
+          name: {
+          if let name {
+              return name
+          } else {
+              return "John"
+          }
+          }()
+      )
+      """
+    assertFormatted(
+      tree: expression,
+      expected: """
+        .init(
+            name: {
+                if let name {
+                    return name
+                } else {
+                    return "John"
+                }
+            }()
+        )
+        """
+    )
+  }
+
+  func testClosureArgumentBodyWithCustomIndentation() {
+    for indentation: Trivia in [.spaces(2), .tabs(1)] {
+      let indent = indentation.description
+      assertFormatted(
+        source: "make(\n\(indent)name: {\n\(indent)// Compute the name.\n\(indent)work()\n\(indent)}()\n)",
+        expected:
+          "make(\n\(indent)name: {\n\(indent)\(indent)// Compute the name.\n\(indent)\(indent)work()\n\(indent)}()\n)",
+        using: BasicFormat(indentationWidth: indentation)
+      )
+    }
+  }
+
+  func testClosureArgumentPreservesExistingBodyIndentation() {
+    for indentation: Trivia in [.spaces(2), .tabs(1)] {
+      let indent = indentation.description
+      for bodyIndent in [indent + indent, indent + indent + indent] {
+        assertFormattingRoundTrips(
+          "make(\n\(indent)name: {\n\(bodyIndent)work()\n\(indent)}()\n)",
+          using: BasicFormat(indentationWidth: indentation)
+        )
+      }
+    }
+  }
+
+  func testClosureArgumentBodyWithInitialIndentation() {
+    assertFormatted(
+      source: """
+        make(
+            name: {
+            work()
+            }()
+        )
+        """,
+      expected: """
+            make(
+                name: {
+                    work()
+                }()
+            )
+        """,
+      using: BasicFormat(initialIndentation: .spaces(4))
+    )
+  }
+
   func testNotIndented() {
     assertFormatted(
       source: """

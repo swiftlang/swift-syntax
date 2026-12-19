@@ -2114,25 +2114,30 @@ public let EXPR_NODES: [Node] = [
       Child(
         name: "condition",
         kind: .node(kind: .expr),
-        nameForDiagnostics: "condition"
+        nameForDiagnostics: "condition",
+        documentation: "The expression that determines whether `thenExpression` or `elseExpression` is evaluated."
       ),
       Child(
         name: "questionMark",
-        kind: .token(choices: [.token(.infixQuestionMark)])
+        kind: .token(choices: [.token(.infixQuestionMark)]),
+        documentation: "The `?` token separating `condition` from `thenExpression`."
       ),
       Child(
         name: "thenExpression",
         kind: .node(kind: .expr),
-        nameForDiagnostics: "first choice"
+        nameForDiagnostics: "first choice",
+        documentation: "The expression evaluated when `condition` is `true`."
       ),
       Child(
         name: "colon",
-        kind: .token(choices: [.token(.colon)])
+        kind: .token(choices: [.token(.colon)]),
+        documentation: "The `:` token separating `thenExpression` from `elseExpression`."
       ),
       Child(
         name: "elseExpression",
         kind: .node(kind: .expr),
-        nameForDiagnostics: "second choice"
+        nameForDiagnostics: "second choice",
+        documentation: "The expression evaluated when `condition` is `false`."
       ),
     ],
     childHistory: [

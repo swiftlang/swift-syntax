@@ -38,6 +38,25 @@ public struct Diagnostic: CustomDebugStringConvertible, Sendable {
   /// Each Fix-It offers a different way to resolve the diagnostic. Usually, there's only one.
   public let fixIts: [FixIt]
 
+  public init(
+    node: some SyntaxProtocol,
+    position: AbsolutePosition? = nil,
+    message: DiagnosticMessage,
+    highlights: [Syntax]? = nil,
+    notes: [Note] = [],
+    fixIts: [FixIt] = []
+  ) {
+    self.init(
+      node: node,
+      position: position,
+      message: message,
+      highlights: highlights,
+      notes: notes,
+      suppressions: [],
+      fixIts: fixIts
+    )
+  }
+
   /// If `highlights` is `nil` then `node` will be highlighted. This is a
   /// reasonable default for almost all diagnostics.
   public init(

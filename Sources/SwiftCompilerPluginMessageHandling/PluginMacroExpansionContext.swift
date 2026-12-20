@@ -16,11 +16,38 @@ internal import SwiftOperators
 @_spi(ExperimentalLanguageFeatures) @_spi(RawSyntax) internal import SwiftParser
 internal import SwiftSyntax
 internal import SwiftSyntaxMacros
+#if RESILIENT_LIBRARIES
+@_implementationOnly private import _SwiftSyntaxCShims
+#else
+private import _SwiftSyntaxCShims
+#endif
 
 /// Caching parser for PluginMessage.Syntax
 class ParsedSyntaxRegistry {
-  struct Key: Hashable {
-    let source: String
+  /// Syntax preserves the exact source bytes, not just canonical Unicode equivalence.
+  private struct SourceKey: Hashable {
+    let text: String
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+      var lhs = lhs.text
+      var rhs = rhs.text
+      return lhs.withUTF8 { left in
+        rhs.withUTF8 { right in
+          guard left.count == right.count else { return false }
+          guard let l = left.baseAddress, let r = right.baseAddress else { return true }
+          return memcmp(l, r, left.count) == 0
+        }
+      }
+    }
+
+    func hash(into hasher: inout Hasher) {
+      var text = self.text
+      text.withUTF8 { hasher.combine(bytes: UnsafeRawBufferPointer($0)) }
+    }
+  }
+
+  private struct Key: Hashable {
+    let source: SourceKey
     let kind: PluginMessage.Syntax.Kind
     let swiftVersion: Parser.SwiftVersion
     let languageFeatures: Parser.LanguageFeatures
@@ -73,7 +100,7 @@ class ParsedSyntaxRegistry {
     let swiftVersion = swiftVersion ?? Parser.defaultSwiftVersion
     let languageFeatures = languageFeatures ?? Parser.LanguageFeatures()
     let key = Key(
-      source: source,
+      source: SourceKey(text: source),
       kind: kind,
       swiftVersion: swiftVersion,
       languageFeatures: languageFeatures

@@ -100,4 +100,51 @@ final class PluginMessageHandlerTests: XCTestCase {
     XCTAssertEqual(expandIsFooSet(with: handler, staticBuildConfiguration: withFoo), "true")
     XCTAssertEqual(expandIsFooSet(with: handler, staticBuildConfiguration: "not json"), "nil")
   }
+
+  private struct EchoMacro: ExpressionMacro {
+    static func expansion(
+      of node: some FreestandingMacroExpansionSyntax,
+      in context: some MacroExpansionContext
+    ) throws -> ExprSyntax {
+      try XCTUnwrap(node.arguments.first).expression
+    }
+  }
+
+  private struct EchoProvider: PluginProvider {
+    func resolveMacro(moduleName: String, typeName: String) throws -> Macro.Type {
+      EchoMacro.self
+    }
+  }
+
+  func testCachedExpansionPreservesSourceBytes() throws {
+    func expand(_ literal: String, with handler: PluginProviderMessageHandler<EchoProvider>) throws -> [UInt8] {
+      let response = handler.handleMessage(
+        .expandFreestandingMacro(
+          macro: .init(moduleName: "TestMacros", typeName: "EchoMacro", name: "echo"),
+          macroRole: .expression,
+          discriminator: "$s1",
+          syntax: .init(
+            kind: .expression,
+            source: "#echo(\(literal))",
+            location: .init(fileID: "Test/test.swift", fileName: "test.swift", offset: 0, line: 1, column: 1)
+          )
+        )
+      )
+      switch response {
+      case .expandMacroResult(let source, _), .expandFreestandingMacroResult(let source, _):
+        return Array(try XCTUnwrap(source).utf8)
+      default:
+        XCTFail("unexpected response: \(response)")
+        return []
+      }
+    }
+
+    // Canonically equivalent spellings can even have the same UTF-8 length.
+    let handler = PluginProviderMessageHandler(provider: EchoProvider())
+    for literal in ["\"\u{304C}\"", "\"\u{304B}\u{3099}\"", "\"x\u{301}\u{323}\"", "\"x\u{323}\u{301}\""] {
+      let fresh = PluginProviderMessageHandler(provider: EchoProvider())
+      XCTAssertEqual(try expand(literal, with: fresh), Array(literal.utf8))
+      XCTAssertEqual(try expand(literal, with: handler), Array(literal.utf8))
+    }
+  }
 }

@@ -1709,6 +1709,26 @@ final class DeclarationTests: ParserTestCase {
     )
   }
 
+  func testPrecedenceGroupWithoutBraceDoesNotSwallowFollowingDeclarations() {
+    assertParse(
+      """
+      precedencegroup P1️⃣
+      func f() {}
+      2️⃣}
+      """,
+      diagnostics: [
+        DiagnosticSpec(locationMarker: "1️⃣", message: "expected '{}' in precedencegroup", fixIts: ["insert '{}'"]),
+        DiagnosticSpec(locationMarker: "2️⃣", message: "unexpected brace in source file"),
+      ],
+      fixedSource: """
+        precedencegroup P {
+        }
+        func f() {}
+        }
+        """
+    )
+  }
+
   func testMissingMemberBlockDoesNotSwallowFollowingDeclarations() {
     assertParse(
       """

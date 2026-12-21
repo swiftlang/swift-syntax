@@ -2052,6 +2052,23 @@ extension Parser {
     let (unexpectedBeforeGroup, group) = self.eat(handle)
     let (unexpectedBeforeName, name) = self.expectIdentifier(allowSelfOrCapitalSelfAsIdentifier: true)
     let (unexpectedBeforeLBrace, lbrace) = self.expect(.leftBrace)
+    if lbrace.isMissing {
+      // Without a '{', whatever follows is not this declaration's attributes:
+      // don't let the search for its '}' swallow the rest of the file.
+      return RawPrecedenceGroupDeclSyntax(
+        attributes: attrs.attributes,
+        modifiers: attrs.modifiers,
+        unexpectedBeforeGroup,
+        precedencegroupKeyword: group,
+        unexpectedBeforeName,
+        name: name,
+        unexpectedBeforeLBrace,
+        leftBrace: lbrace,
+        groupAttributes: RawPrecedenceGroupAttributeListSyntax(elements: .init(), arena: self.arena),
+        rightBrace: self.missingToken(.rightBrace),
+        arena: self.arena
+      )
+    }
 
     let groupAttributes = self.parsePrecedenceGroupAttributeListSyntax()
 

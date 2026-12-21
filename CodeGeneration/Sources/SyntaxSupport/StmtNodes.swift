@@ -266,60 +266,101 @@ public let STMT_NODES: [Node] = [
     kind: .forStmt,
     base: .stmt,
     nameForDiagnostics: "'for' statement",
+    documentation: """
+      A `for`-`in` loop statement that iterates over the elements of a sequence.
+
+      ### Examples
+
+      ```swift
+      for element in elements {
+        print(element)
+      }
+      ```
+
+      ```swift
+      for try await case let value? in stream where value > 0 {
+        print(value)
+      }
+      ```
+      """,
     traits: [
       "WithCodeBlock"
     ],
     children: [
       Child(
         name: "forKeyword",
-        kind: .token(choices: [.keyword(.for)])
+        kind: .token(choices: [.keyword(.for)]),
+        documentation: "The `for` keyword."
       ),
       Child(
         name: "tryKeyword",
         kind: .token(choices: [.keyword(.try)]),
+        documentation: "The `try` keyword, if iterating over a throwing asynchronous sequence.",
         isOptional: true
       ),
       Child(
         name: "awaitKeyword",
         kind: .token(choices: [.keyword(.await)]),
+        documentation: "The `await` keyword, if iterating over an asynchronous sequence.",
         isOptional: true
       ),
       Child(
         name: "unsafeKeyword",
         kind: .token(choices: [.keyword(.unsafe)]),
+        documentation: """
+          The `unsafe` keyword, if marking an unsafe iteration.
+
+          When `unsafe` is immediately followed by `in` or `:` (as in `for unsafe in sequence { }`),
+          it is parsed as the loop pattern instead of `unsafeKeyword`.
+          """,
         isOptional: true
       ),
       Child(
         name: "caseKeyword",
         kind: .token(choices: [.keyword(.case)]),
+        documentation: """
+          The `case` keyword, if the loop uses pattern matching.
+
+          When present, the loop pattern is parsed as a matching pattern (such as `for case let x? in optionals { }`).
+          """,
         isOptional: true
       ),
       Child(
         name: "pattern",
-        kind: .node(kind: .pattern)
+        kind: .node(kind: .pattern),
+        documentation: "The pattern that binds or matches each element of the sequence."
       ),
       Child(
         name: "typeAnnotation",
         kind: .node(kind: .typeAnnotation),
+        documentation: """
+          The type annotation for the loop pattern, if present.
+
+          For example, `: Int` in `for x: Int in values { }`.
+          """,
         isOptional: true
       ),
       Child(
         name: "inKeyword",
-        kind: .token(choices: [.keyword(.in)])
+        kind: .token(choices: [.keyword(.in)]),
+        documentation: "The `in` keyword."
       ),
       Child(
         name: "sequence",
-        kind: .node(kind: .expr)
+        kind: .node(kind: .expr),
+        documentation: "The expression producing the sequence to iterate over."
       ),
       Child(
         name: "whereClause",
         kind: .node(kind: .whereClause),
+        documentation: "The `where` clause filtering which elements are visited, if present.",
         isOptional: true
       ),
       Child(
         name: "body",
         kind: .node(kind: .codeBlock),
-        nameForDiagnostics: "body"
+        nameForDiagnostics: "body",
+        documentation: "The code block executed for each matching element."
       ),
     ],
     childHistory: [
@@ -349,13 +390,25 @@ public let STMT_NODES: [Node] = [
     kind: .guardStmt,
     base: .stmt,
     nameForDiagnostics: "'guard' statement",
+    documentation: """
+      A `guard` statement that transfers program control out of a scope if one or more conditions are not met.
+
+      ### Example
+
+      ```swift
+      guard let value = optionalValue, value > 0 else {
+        return
+      }
+      ```
+      """,
     traits: [
       "WithCodeBlock"
     ],
     children: [
       Child(
         name: "guardKeyword",
-        kind: .token(choices: [.keyword(.guard)])
+        kind: .token(choices: [.keyword(.guard)]),
+        documentation: "The `guard` keyword."
       ),
       Child(
         name: "conditions",
@@ -365,7 +418,8 @@ public let STMT_NODES: [Node] = [
       ),
       Child(
         name: "elseKeyword",
-        kind: .token(choices: [.keyword(.else)])
+        kind: .token(choices: [.keyword(.else)]),
+        documentation: "The `else` keyword."
       ),
       Child(
         name: "body",

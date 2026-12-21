@@ -114,7 +114,14 @@ open class BasicFormat: SyntaxRewriter {
         let lastNonUserDefinedIndentation = indentationStack.last(where: { !$0.isUserDefined })?.indentation
       {
         // If the first token in this block is indented, infer the indentation level from it.
-        increaseIndentationLevel(to: lastNonUserDefinedIndentation + tokenIndentation)
+        let indentation = lastNonUserDefinedIndentation + tokenIndentation
+        if node.keyPathInParent == \ClosureExprSyntax.statements, indentation == currentIndentationLevel {
+          // A closure body aligned with its enclosing scope still needs its own indentation level.
+          anchorPoints[firstToken] = anchorPointIndentation(for: firstToken) + indentationWidth
+          increaseIndentationLevel(to: indentation + indentationWidth)
+        } else {
+          increaseIndentationLevel(to: indentation)
+        }
       } else {
         increaseIndentationLevel()
       }

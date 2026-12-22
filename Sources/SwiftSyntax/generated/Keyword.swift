@@ -157,6 +157,8 @@ public enum Keyword: UInt8, Hashable, Sendable {
   case nonisolated
   case nonmutating
   case nonsending
+  @_spi(ExperimentalLanguageFeatures)
+  case nowait
   case objc
   case obsoleted
   case of
@@ -471,6 +473,8 @@ public enum Keyword: UInt8, Hashable, Sendable {
       self = .module
     case 0x65746174756d:  // mutate
       self = .mutate
+    case 0x746961776f6e:  // nowait
+      self = .nowait
     case 0x786966657270:  // prefix
       self = .prefix
     case 0x63696c627570:  // public
@@ -1004,6 +1008,7 @@ public enum Keyword: UInt8, Hashable, Sendable {
     "nonisolated",
     "nonmutating",
     "nonsending",
+    "nowait",
     "objc",
     "obsoleted",
     "of",

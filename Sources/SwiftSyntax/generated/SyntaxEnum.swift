@@ -221,6 +221,8 @@ public enum SyntaxEnum: Sendable {
   case nilLiteralExpr(NilLiteralExprSyntax)
   case nonisolatedSpecifierArgument(NonisolatedSpecifierArgumentSyntax)
   case nonisolatedTypeSpecifier(NonisolatedTypeSpecifierSyntax)
+  @_spi(ExperimentalLanguageFeatures)
+  case nowaitExpr(NowaitExprSyntax)
   case objCSelectorPieceList(ObjCSelectorPieceListSyntax)
   case objCSelectorPiece(ObjCSelectorPieceSyntax)
   case operatorDecl(OperatorDeclSyntax)
@@ -717,6 +719,8 @@ extension Syntax {
       return .nonisolatedSpecifierArgument(NonisolatedSpecifierArgumentSyntax(self)!)
     case .nonisolatedTypeSpecifier:
       return .nonisolatedTypeSpecifier(NonisolatedTypeSpecifierSyntax(self)!)
+    case .nowaitExpr:
+      return .nowaitExpr(NowaitExprSyntax(self)!)
     case .objCSelectorPieceList:
       return .objCSelectorPieceList(ObjCSelectorPieceListSyntax(self)!)
     case .objCSelectorPiece:
@@ -1052,6 +1056,8 @@ public enum ExprSyntaxEnum {
   case memberAccessExpr(MemberAccessExprSyntax)
   case missingExpr(MissingExprSyntax)
   case nilLiteralExpr(NilLiteralExprSyntax)
+  @_spi(ExperimentalLanguageFeatures)
+  case nowaitExpr(NowaitExprSyntax)
   case optionalChainingExpr(OptionalChainingExprSyntax)
   case packElementExpr(PackElementExprSyntax)
   case packExpansionExpr(PackExpansionExprSyntax)
@@ -1144,6 +1150,8 @@ extension ExprSyntax {
       return .missingExpr(MissingExprSyntax(self)!)
     case .nilLiteralExpr:
       return .nilLiteralExpr(NilLiteralExprSyntax(self)!)
+    case .nowaitExpr:
+      return .nowaitExpr(NowaitExprSyntax(self)!)
     case .optionalChainingExpr:
       return .optionalChainingExpr(OptionalChainingExprSyntax(self)!)
     case .packElementExpr:

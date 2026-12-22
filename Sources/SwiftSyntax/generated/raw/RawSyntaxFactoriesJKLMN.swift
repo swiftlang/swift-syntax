@@ -1051,4 +1051,31 @@ extension RawSyntax {
       }
     }
   }
+
+  @_spi(ExperimentalLanguageFeatures)
+  @_spi(RawSyntax)
+  public static func makeNowaitExpr(
+    _ unexpectedBeforeNowaitKeyword: RawSyntax?,
+    nowaitKeyword: RawSyntax,
+    _ unexpectedBetweenNowaitKeywordAndExpression: RawSyntax?,
+    expression: RawSyntax,
+    _ unexpectedAfterExpression: RawSyntax?,
+    arena: __shared RawSyntaxArena
+  ) -> RawSyntax {
+    let hasUnexpected = unexpectedBeforeNowaitKeyword != nil || unexpectedBetweenNowaitKeywordAndExpression != nil || unexpectedAfterExpression != nil
+    return RawSyntax.makeLayout(
+      kind: .nowaitExpr,
+      childCount: 2,
+      storage: hasUnexpected ? .layoutWithUnexpected : .layout,
+      arena: arena
+    ) { layout in
+      layout.initializeElement(at: 0, to: nowaitKeyword)
+      layout.initializeElement(at: 1, to: expression)
+      if hasUnexpected {
+        layout.initializeElement(at: 2, to: unexpectedBeforeNowaitKeyword)
+        layout.initializeElement(at: 3, to: unexpectedBetweenNowaitKeywordAndExpression)
+        layout.initializeElement(at: 4, to: unexpectedAfterExpression)
+      }
+    }
+  }
 }

@@ -28,6 +28,7 @@ public enum ExperimentalFeature: String, CaseIterable {
   case coroutineFunctions
   case extendedSpecializedAttribute
   case singleYieldFunctions
+  case onewayCalls
 
   /// The name of the feature as it is written in the compiler's `Features.def` file.
   public var featureName: String {
@@ -62,6 +63,8 @@ public enum ExperimentalFeature: String, CaseIterable {
       return "ExtendedSpecializedAttribute"
     case .singleYieldFunctions:
       return "SingleYieldFunctions"
+    case .onewayCalls:
+      return "OnewayCalls"
     }
   }
 
@@ -98,6 +101,8 @@ public enum ExperimentalFeature: String, CaseIterable {
       return "`exported:` argument of the `@specialized` attribute"
     case .singleYieldFunctions:
       return "single-yield functions, declared with `-> yield T`"
+    case .onewayCalls:
+      return "the `nowait` call expression"
     }
   }
 

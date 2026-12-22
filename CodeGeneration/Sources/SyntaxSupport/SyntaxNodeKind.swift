@@ -215,6 +215,7 @@ public enum SyntaxNodeKind: String, CaseIterable, IdentifierConvertible, TypeCon
   case nonisolatedSpecifierArgument
   case nonisolatedSpecifierArgumentList
   case nonisolatedTypeSpecifier
+  case nowaitExpr
   case objCSelectorPiece
   case objCSelectorPieceList
   case operatorDecl

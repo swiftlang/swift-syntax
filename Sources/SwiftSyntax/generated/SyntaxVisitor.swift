@@ -2365,6 +2365,20 @@ open class SyntaxVisitor {
   open func visitPost(_ node: NonisolatedTypeSpecifierSyntax) {
   }
 
+  /// Visiting `NowaitExprSyntax` specifically.
+  ///   - Parameter node: the node we are visiting.
+  ///   - Returns: how should we continue visiting.
+  @_spi(ExperimentalLanguageFeatures)
+  open func visit(_ node: NowaitExprSyntax) -> SyntaxVisitorContinueKind {
+    return .visitChildren
+  }
+
+  /// The function called after visiting `NowaitExprSyntax` and its descendants.
+  ///   - node: the node we just finished visiting.
+  @_spi(ExperimentalLanguageFeatures)
+  open func visitPost(_ node: NowaitExprSyntax) {
+  }
+
   /// Visiting ``ObjCSelectorPieceListSyntax`` specifically.
   ///   - Parameter node: the node we are visiting.
   ///   - Returns: how should we continue visiting.
@@ -5149,6 +5163,14 @@ open class SyntaxVisitor {
   }
 
   @inline(never)
+  private func visitNowaitExprSyntaxImpl(_ node: Syntax) {
+    if visit(NowaitExprSyntax(unsafeCasting: node)) == .visitChildren {
+      visitChildren(node)
+    }
+    visitPost(NowaitExprSyntax(unsafeCasting: node))
+  }
+
+  @inline(never)
   private func visitObjCSelectorPieceListSyntaxImpl(_ node: Syntax) {
     if visit(ObjCSelectorPieceListSyntax(unsafeCasting: node)) == .visitChildren {
       visitChildren(node)
@@ -6376,6 +6398,8 @@ open class SyntaxVisitor {
       return self.visitNonisolatedSpecifierArgumentSyntaxImpl(_:)
     case .nonisolatedTypeSpecifier:
       return self.visitNonisolatedTypeSpecifierSyntaxImpl(_:)
+    case .nowaitExpr:
+      return self.visitNowaitExprSyntaxImpl(_:)
     case .objCSelectorPieceList:
       return self.visitObjCSelectorPieceListSyntaxImpl(_:)
     case .objCSelectorPiece:
@@ -6974,6 +6998,8 @@ open class SyntaxVisitor {
       self.visitNonisolatedSpecifierArgumentSyntaxImpl(node)
     case .nonisolatedTypeSpecifier:
       self.visitNonisolatedTypeSpecifierSyntaxImpl(node)
+    case .nowaitExpr:
+      self.visitNowaitExprSyntaxImpl(node)
     case .objCSelectorPieceList:
       self.visitObjCSelectorPieceListSyntaxImpl(node)
     case .objCSelectorPiece:

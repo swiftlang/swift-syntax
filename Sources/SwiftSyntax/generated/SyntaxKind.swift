@@ -221,6 +221,8 @@ public enum SyntaxKind: Sendable {
   case nilLiteralExpr
   case nonisolatedSpecifierArgument
   case nonisolatedTypeSpecifier
+  @_spi(ExperimentalLanguageFeatures)
+  case nowaitExpr
   case objCSelectorPieceList
   case objCSelectorPiece
   case operatorDecl
@@ -759,6 +761,8 @@ public enum SyntaxKind: Sendable {
     case .nonisolatedSpecifierArgument:
       return true
     case .nonisolatedTypeSpecifier:
+      return true
+    case .nowaitExpr:
       return true
     case .objCSelectorPiece:
       return true
@@ -1340,6 +1344,8 @@ public enum SyntaxKind: Sendable {
       return NonisolatedSpecifierArgumentSyntax.self
     case .nonisolatedTypeSpecifier:
       return NonisolatedTypeSpecifierSyntax.self
+    case .nowaitExpr:
+      return NowaitExprSyntax.self
     case .objCSelectorPieceList:
       return ObjCSelectorPieceListSyntax.self
     case .objCSelectorPiece:
@@ -1936,6 +1942,8 @@ public enum SyntaxKind: Sendable {
       return "NonisolatedSpecifierArgumentSyntax"
     case .nonisolatedTypeSpecifier:
       return "NonisolatedTypeSpecifierSyntax"
+    case .nowaitExpr:
+      return "NowaitExprSyntax"
     case .objCSelectorPieceList:
       return "ObjCSelectorPieceListSyntax"
     case .objCSelectorPiece:
@@ -2532,6 +2540,8 @@ public enum SyntaxKind: Sendable {
       return "nonisolatedSpecifierArgument"
     case .nonisolatedTypeSpecifier:
       return "nonisolatedTypeSpecifier"
+    case .nowaitExpr:
+      return "nowaitExpr"
     case .objCSelectorPieceList:
       return "objCSelectorPieceList"
     case .objCSelectorPiece:

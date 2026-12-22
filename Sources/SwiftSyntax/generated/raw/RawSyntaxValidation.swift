@@ -2179,6 +2179,14 @@ func validateLayout(layout: RawLayoutChildren, as kind: SyntaxKind) {
     assertNoError(kind, 3, verify(layout[3], as: NonisolatedSpecifierArgumentSyntax?.self, isKindOf: NonisolatedSpecifierArgumentSyntax.isKindOf))
     assertNoError(kind, 4, verify(layout[4], as: UnexpectedNodesSyntax?.self, isKindOf: UnexpectedNodesSyntax.isKindOf))
   }
+  func validateNowaitExprSyntax(kind: SyntaxKind, layout: RawLayoutChildren) {
+    assert(layout.count == 5)
+    assertNoError(kind, 0, verify(layout[0], as: UnexpectedNodesSyntax?.self, isKindOf: UnexpectedNodesSyntax.isKindOf))
+    assertNoError(kind, 1, verify(layout[1], as: TokenSyntax.self, tokenChoices: [.keyword("nowait")]))
+    assertNoError(kind, 2, verify(layout[2], as: UnexpectedNodesSyntax?.self, isKindOf: UnexpectedNodesSyntax.isKindOf))
+    assertNoError(kind, 3, verify(layout[3], as: ExprSyntax.self, isKindOf: ExprSyntax.isKindOf))
+    assertNoError(kind, 4, verify(layout[4], as: UnexpectedNodesSyntax?.self, isKindOf: UnexpectedNodesSyntax.isKindOf))
+  }
   func validateObjCSelectorPieceListSyntax(kind: SyntaxKind, layout: RawLayoutChildren) {
     for (index, element) in layout.enumerated() {
       assertNoError(kind, index, verify(element, as: ObjCSelectorPieceListSyntax.Element.self, isKindOf: ObjCSelectorPieceListSyntax.Element.isKindOf))
@@ -3534,6 +3542,8 @@ func validateLayout(layout: RawLayoutChildren, as kind: SyntaxKind) {
     validateNonisolatedSpecifierArgumentSyntax(kind: kind, layout: layout)
   case .nonisolatedTypeSpecifier:
     validateNonisolatedTypeSpecifierSyntax(kind: kind, layout: layout)
+  case .nowaitExpr:
+    validateNowaitExprSyntax(kind: kind, layout: layout)
   case .objCSelectorPieceList:
     validateObjCSelectorPieceListSyntax(kind: kind, layout: layout)
   case .objCSelectorPiece:

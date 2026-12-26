@@ -17,7 +17,7 @@ swift-syntax is a SwiftPM package, so you can build and test it using anything t
 > [!NOTE]
 > If you are only modifying the `SwiftParser` module, you can run only the parser tests by selecting the `SwiftParserTest` target.
 > - In Xcode: Select the `SwiftParserTest` scheme. If you can’t find it in your Schemes, you need to manually add it using Product -> Scheme -> New Scheme…
-> - On the command line: Run `swift test --test-product SwiftParserTests`
+> - On the command line: Run `swift test --filter SwiftParserTest`
 
 ## Formatting
 

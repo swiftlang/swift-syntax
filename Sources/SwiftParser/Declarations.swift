@@ -2313,7 +2313,13 @@ extension Parser {
         pattern: .none,
         allowTrailingComma: true
       )
-      (unexpectedBeforeRightParen, rightParen) = self.expect(.rightParen)
+      let (unexpected, paren) = self.expect(.rightParen)
+      unexpectedBeforeRightParen = unexpected
+      rightParen = self.diagnoseExtraTokensFollowingPoundDiagnosticDirective(
+        moduleSelector: moduleSelector,
+        macroName: macro,
+        rightParen: paren
+      )
     } else {
       args = .init()
       unexpectedBeforeRightParen = nil

@@ -34,6 +34,9 @@ public struct TokenDiagnostic: Hashable, Sendable {
     case extraneousLeadingWhitespaceWarning
     case extraneousTrailingWhitespaceError
     case extraneousTrailingWhitespaceWarning
+    /// The `)` of a `#warning` or `#error` directive that is followed by more
+    /// tokens on the same line.
+    case extraTokensFollowingPoundDiagnosticDirective
     case insufficientIndentationInMultilineStringLiteral
     case invalidBackslashInRawIdentifier
     case invalidBinaryDigitInIntegerLiteral
@@ -51,6 +54,9 @@ public struct TokenDiagnostic: Hashable, Sendable {
     case multilineRegexClosingNotOnNewline
     case nonBreakingSpace
     case nulCharacter
+    /// The `#if` of a postfix `#if` expression that is on the same line as the
+    /// expression it applies to.
+    case postfixIfConfigNotOnNewline
     case rawIdentifierCannotBeAllWhitespace
     case rawIdentifierCannotBeEmpty
     case rawIdentifierCannotBeOperator
@@ -81,6 +87,7 @@ public struct TokenDiagnostic: Hashable, Sendable {
       case .extraneousLeadingWhitespaceWarning: return .warning
       case .extraneousTrailingWhitespaceError: return .error
       case .extraneousTrailingWhitespaceWarning: return .warning
+      case .extraTokensFollowingPoundDiagnosticDirective: return .error
       case .insufficientIndentationInMultilineStringLiteral: return .error
       case .invalidBackslashInRawIdentifier: return .error
       case .invalidBinaryDigitInIntegerLiteral: return .error
@@ -98,6 +105,7 @@ public struct TokenDiagnostic: Hashable, Sendable {
       case .multilineRegexClosingNotOnNewline: return .error
       case .nonBreakingSpace: return .warning
       case .nulCharacter: return .warning
+      case .postfixIfConfigNotOnNewline: return .error
       case .rawIdentifierCannotBeAllWhitespace: return .error
       case .rawIdentifierCannotBeEmpty: return .error
       case .rawIdentifierCannotBeOperator: return .error

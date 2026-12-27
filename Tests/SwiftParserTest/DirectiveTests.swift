@@ -86,6 +86,181 @@ final class DirectiveTests: ParserTestCase {
     )
   }
 
+  func testPostfixIfConfigExpressionOnSameLine() {
+    assertParse(
+      """
+      func f() {
+        foo 1️⃣#if CONFIG
+          .bar()
+        #endif
+      }
+      """,
+      substructure: PostfixIfConfigExprSyntax(
+        base: DeclReferenceExprSyntax(baseName: .identifier("foo")),
+        config: IfConfigDeclSyntax(
+          clauses: [
+            IfConfigClauseSyntax(
+              poundKeyword: .poundIfToken(),
+              condition: DeclReferenceExprSyntax(baseName: .identifier("CONFIG")),
+              elements: .postfixExpression(
+                ExprSyntax(
+                  FunctionCallExprSyntax(callee: MemberAccessExprSyntax(name: "bar"))
+                )
+              )
+            )
+          ]
+        )
+      ),
+      diagnostics: [
+        DiagnosticSpec(
+          message: "consecutive statements on a line must be separated by a newline",
+          fixIts: ["insert newline"]
+        )
+      ],
+      fixedSource: """
+        func f() {
+          foo\u{20}
+          #if CONFIG
+            .bar()
+          #endif
+        }
+        """
+    )
+
+    // A suffix inside of the `#if` has to follow the same rule.
+    assertParse(
+      """
+      foo
+        #if CONFIG1
+        .bar() 1️⃣#if CONFIG2
+        .baz()
+        #endif
+        #endif
+      """,
+      diagnostics: [
+        DiagnosticSpec(
+          message: "consecutive statements on a line must be separated by a newline",
+          fixIts: ["insert newline"]
+        )
+      ],
+      fixedSource: """
+        foo
+          #if CONFIG1
+          .bar()\u{20}
+          #if CONFIG2
+          .baz()
+          #endif
+          #endif
+        """
+    )
+
+    // A newline inside of a comment starts a new line.
+    assertParse(
+      """
+      foo /*
+      */ #if CONFIG
+        .bar()
+      #endif
+      """
+    )
+  }
+
+  func testExtraTokensFollowingWarningOrErrorDirective() {
+    // The brace that closes the function is reported, but still closes it.
+    assertParse(
+      """
+      func f() { #warning("message") 1️⃣}
+      func g() {}
+      """,
+      diagnostics: [
+        DiagnosticSpec(message: "extra tokens following #warning directive")
+      ]
+    )
+
+    assertParse(
+      """
+      func f() {
+        #error("message") 1️⃣foo()
+      }
+      """,
+      diagnostics: [
+        DiagnosticSpec(message: "extra tokens following #error directive")
+      ]
+    )
+
+    assertParse(
+      """
+      #warning("message")1️⃣; foo()
+      """,
+      diagnostics: [
+        DiagnosticSpec(message: "extra tokens following #warning directive")
+      ]
+    )
+
+    assertParse(
+      """
+      #warning("message")1️⃣.foo
+      """,
+      diagnostics: [
+        DiagnosticSpec(message: "extra tokens following #warning directive")
+      ]
+    )
+
+    assertParse(
+      """
+      #warning("message") 1️⃣{
+        foo()
+      }
+      """,
+      diagnostics: [
+        DiagnosticSpec(message: "extra tokens following #warning directive")
+      ]
+    )
+
+    assertParse(
+      """
+      struct S {
+        #error("message") 1️⃣var x: Int
+      }
+      """,
+      diagnostics: [
+        DiagnosticSpec(message: "extra tokens following #error directive")
+      ]
+    )
+
+    assertParse(
+      """
+      switch x {
+      #warning("message") 1️⃣case 1: break
+      }
+      """,
+      diagnostics: [
+        DiagnosticSpec(message: "extra tokens following #warning directive")
+      ]
+    )
+  }
+
+  func testWarningOrErrorDirectiveOnItsOwnLine() {
+    // Comments are not tokens and the message can span multiple lines.
+    assertParse(
+      ##"""
+      #warning("message") // comment
+      #error("""
+        message
+        """) /* comment */
+      foo()
+      """##
+    )
+
+    // Only the directives need a line of their own, other macros do not.
+    assertParse(
+      """
+      func f() { #macro("message") }
+      func g() { #MyModule::warning("message") }
+      """
+    )
+  }
+
   func testSourceLocation() {
     assertParse(
       """

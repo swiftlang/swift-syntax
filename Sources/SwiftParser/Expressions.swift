@@ -806,7 +806,9 @@ extension Parser {
   ) -> RawExprSyntax {
     precondition(self.at(.poundIf))
 
-    let config = self.parsePoundIfDirective { parser in
+    let config = self.parsePoundIfDirective(
+      poundIfDiagnostic: self.atStartOfLine ? nil : .postfixIfConfigNotOnNewline
+    ) { parser in
       let head: RawExprSyntax
       if parser.at(.period) {
         head = parser.parseDottedExpressionSuffix(nil)
@@ -1588,7 +1590,13 @@ extension Parser {
         pattern: pattern,
         allowTrailingComma: true
       )
-      (unexpectedBeforeRightParen, rightParen) = self.expect(.rightParen)
+      let (unexpected, paren) = self.expect(.rightParen)
+      unexpectedBeforeRightParen = unexpected
+      rightParen = self.diagnoseExtraTokensFollowingPoundDiagnosticDirective(
+        moduleSelector: moduleSelector,
+        macroName: macroName,
+        rightParen: paren
+      )
     } else {
       args = .init()
       unexpectedBeforeRightParen = nil

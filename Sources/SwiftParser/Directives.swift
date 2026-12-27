@@ -43,8 +43,10 @@ extension Parser {
   /// Parse a conditional compilation block.
   ///
   /// - Parameters:
+  ///   - poundIfDiagnostic: A diagnostic to attach to the `#if` token.
   ///   - parseBody: Parse a body of single conditional compilation clause.
   mutating func parsePoundIfDirective(
+    poundIfDiagnostic: TokenDiagnostic.Kind? = nil,
     _ parseBody: (_ parser: inout Parser) -> RawIfConfigClauseSyntax.Elements?
   ) -> RawIfConfigDeclSyntax {
     if let remainingTokens = remainingTokensIfMaximumNestingLevelReached() {
@@ -59,7 +61,13 @@ extension Parser {
     var clauses = RawSyntaxNodeListBuilder<RawIfConfigClauseSyntax>()
 
     // Parse #if
-    let (unexpectedBeforePoundIf, poundIf) = self.expect(.poundIf)
+    var (unexpectedBeforePoundIf, poundIf) = self.expect(.poundIf)
+    if let poundIfDiagnostic, !poundIf.isMissing {
+      poundIf = poundIf.tokenView.withTokenDiagnostic(
+        tokenDiagnostic: TokenDiagnostic(poundIfDiagnostic, byteOffset: poundIf.leadingTriviaByteLength),
+        arena: self.arena
+      )
+    }
     let condition = self.parseSequenceExpression(flavor: .poundIfDirective)
     let unexpectedBetweenConditionAndElements = self.consumeRemainingTokenOnLine()
 
@@ -213,6 +221,33 @@ extension Parser {
       unexpectedBeforeRParen,
       rightParen: rparen,
       unexpectedAfterRightParen,
+      arena: self.arena
+    )
+  }
+}
+
+extension Parser {
+  /// `#warning` and `#error` have to be the last tokens on their line. If they
+  /// are not, return `rightParen` with a diagnostic about the tokens that follow.
+  ///
+  /// The extra tokens stay in the tree as if they had been written on the next
+  /// line, because they can be needed there: In `func f() { #error("message") }`
+  /// the extra token is the brace that closes the function.
+  mutating func diagnoseExtraTokensFollowingPoundDiagnosticDirective(
+    moduleSelector: RawModuleSelectorSyntax?,
+    macroName: RawTokenSyntax,
+    rightParen: RawTokenSyntax
+  ) -> RawTokenSyntax {
+    guard moduleSelector == nil, macroName.tokenText == "warning" || macroName.tokenText == "error",
+      !rightParen.isMissing, !self.atStartOfLine, !self.at(.endOfFile)
+    else {
+      return rightParen
+    }
+    return rightParen.tokenView.withTokenDiagnostic(
+      tokenDiagnostic: TokenDiagnostic(
+        .extraTokensFollowingPoundDiagnosticDirective,
+        byteOffset: rightParen.leadingTriviaByteLength
+      ),
       arena: self.arena
     )
   }

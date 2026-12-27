@@ -129,6 +129,15 @@ public struct ExtraneousTrailingWhitespaceError: TokenError {
   }
 }
 
+public struct ExtraTokensFollowingPoundDiagnosticDirective: TokenError {
+  /// The name of the directive without the `#`, i.e. `warning` or `error`.
+  public let directiveName: String
+
+  public var message: String {
+    return "extra tokens following #\(directiveName) directive"
+  }
+}
+
 public struct InvalidFloatingPointExponentDigit: TokenError {
   public enum Kind: Sendable {
     case digit(Unicode.Scalar)
@@ -207,6 +216,12 @@ extension SwiftSyntax.TokenDiagnostic {
     case .extraneousTrailingWhitespaceError: return ExtraneousTrailingWhitespaceError(tokenText: token.rawText)
     case .extraneousTrailingWhitespaceWarning:
       return ErrorToWarningDowngrade(error: ExtraneousTrailingWhitespaceError(tokenText: token.rawText))
+    case .extraTokensFollowingPoundDiagnosticDirective:
+      let macroName =
+        token.parent?.as(MacroExpansionDeclSyntax.self)?.macroName
+        ?? token.parent?.as(MacroExpansionExprSyntax.self)?.macroName
+      // Only a token that was detached from its directive has no macro name.
+      return ExtraTokensFollowingPoundDiagnosticDirective(directiveName: macroName?.text ?? "warning")
     case .insufficientIndentationInMultilineStringLiteral:
       // This should be diagnosed when visiting the `StringLiteralExprSyntax`
       // inside `ParseDiagnosticsGenerator` but fall back to an error message
@@ -255,6 +270,10 @@ extension SwiftSyntax.TokenDiagnostic {
     case .extraneousLeadingWhitespaceError, .extraneousLeadingWhitespaceWarning:
       if let previousToken = token.previousToken(viewMode: .all) {
         return previousToken.endPositionBeforeTrailingTrivia
+      }
+    case .extraTokensFollowingPoundDiagnosticDirective:
+      if let nextToken = token.nextToken(viewMode: .sourceAccurate) {
+        return nextToken.positionAfterSkippingLeadingTrivia
       }
     default:
       break

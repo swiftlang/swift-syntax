@@ -1590,7 +1590,13 @@ extension Parser {
         pattern: pattern,
         allowTrailingComma: true
       )
-      (unexpectedBeforeRightParen, rightParen) = self.expect(.rightParen)
+      let (unexpected, paren) = self.expect(.rightParen)
+      unexpectedBeforeRightParen = unexpected
+      rightParen = self.diagnoseExtraTokensFollowingPoundDiagnosticDirective(
+        moduleSelector: moduleSelector,
+        macroName: macroName,
+        rightParen: paren
+      )
     } else {
       args = .init()
       unexpectedBeforeRightParen = nil

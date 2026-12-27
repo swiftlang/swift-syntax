@@ -34,6 +34,9 @@ public struct TokenDiagnostic: Hashable, Sendable {
     case extraneousLeadingWhitespaceWarning
     case extraneousTrailingWhitespaceError
     case extraneousTrailingWhitespaceWarning
+    /// The `)` of a `#warning` or `#error` directive that is followed by more
+    /// tokens on the same line.
+    case extraTokensFollowingPoundDiagnosticDirective
     case insufficientIndentationInMultilineStringLiteral
     case invalidBackslashInRawIdentifier
     case invalidBinaryDigitInIntegerLiteral
@@ -84,6 +87,7 @@ public struct TokenDiagnostic: Hashable, Sendable {
       case .extraneousLeadingWhitespaceWarning: return .warning
       case .extraneousTrailingWhitespaceError: return .error
       case .extraneousTrailingWhitespaceWarning: return .warning
+      case .extraTokensFollowingPoundDiagnosticDirective: return .error
       case .insufficientIndentationInMultilineStringLiteral: return .error
       case .invalidBackslashInRawIdentifier: return .error
       case .invalidBinaryDigitInIntegerLiteral: return .error

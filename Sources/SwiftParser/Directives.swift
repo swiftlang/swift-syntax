@@ -43,8 +43,10 @@ extension Parser {
   /// Parse a conditional compilation block.
   ///
   /// - Parameters:
+  ///   - poundIfDiagnostic: A diagnostic to attach to the `#if` token.
   ///   - parseBody: Parse a body of single conditional compilation clause.
   mutating func parsePoundIfDirective(
+    poundIfDiagnostic: TokenDiagnostic.Kind? = nil,
     _ parseBody: (_ parser: inout Parser) -> RawIfConfigClauseSyntax.Elements?
   ) -> RawIfConfigDeclSyntax {
     if let remainingTokens = remainingTokensIfMaximumNestingLevelReached() {
@@ -59,7 +61,13 @@ extension Parser {
     var clauses = RawSyntaxNodeListBuilder<RawIfConfigClauseSyntax>()
 
     // Parse #if
-    let (unexpectedBeforePoundIf, poundIf) = self.expect(.poundIf)
+    var (unexpectedBeforePoundIf, poundIf) = self.expect(.poundIf)
+    if let poundIfDiagnostic, !poundIf.isMissing {
+      poundIf = poundIf.tokenView.withTokenDiagnostic(
+        tokenDiagnostic: TokenDiagnostic(poundIfDiagnostic, byteOffset: poundIf.leadingTriviaByteLength),
+        arena: self.arena
+      )
+    }
     let condition = self.parseSequenceExpression(flavor: .poundIfDirective)
     let unexpectedBetweenConditionAndElements = self.consumeRemainingTokenOnLine()
 

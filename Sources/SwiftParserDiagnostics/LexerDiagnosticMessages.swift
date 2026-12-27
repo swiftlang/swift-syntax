@@ -10,6 +10,7 @@
 //
 //===----------------------------------------------------------------------===//
 
+internal import SwiftBasicFormat
 public import SwiftDiagnostics
 @_spi(Diagnostics) internal import SwiftParser
 @_spi(RawSyntax) public import SwiftSyntax
@@ -70,6 +71,7 @@ public enum StaticTokenError: String, DiagnosticMessage {
   case invalidNumberOfHexDigitsInUnicodeEscape = #"\u{...} escape sequence expects between 1 and 8 hex digits"#
   case invalidUtf8 = "invalid UTF-8 found in source file"
   case invalidWhitespaceInRawIdentifier = "invalid whitespace found in raw identifier"
+  case postfixIfConfigNotOnNewline = "consecutive statements on a line must be separated by a newline"
   case rawIdentifierCannotBeAllWhitespace = "a raw identifier cannot contain only whitespace characters"
   case rawIdentifierCannotBeEmpty = "a raw identifier cannot be empty"
   case rawIdentifierCannotBeOperator = "a raw identifier cannot contain only operator characters"
@@ -227,6 +229,7 @@ extension SwiftSyntax.TokenDiagnostic {
     case .multilineRegexClosingNotOnNewline: return StaticTokenError.multilineRegexClosingNotOnNewline
     case .nonBreakingSpace: return StaticTokenWarning.nonBreakingSpace
     case .nulCharacter: return StaticTokenWarning.nulCharacter
+    case .postfixIfConfigNotOnNewline: return StaticTokenError.postfixIfConfigNotOnNewline
     case .rawIdentifierCannotBeAllWhitespace: return StaticTokenError.rawIdentifierCannotBeAllWhitespace
     case .rawIdentifierCannotBeEmpty: return StaticTokenError.rawIdentifierCannotBeEmpty
     case .rawIdentifierCannotBeOperator:
@@ -336,6 +339,21 @@ extension SwiftSyntax.TokenDiagnostic {
         changes.append(.replaceLeadingTrivia(token: nextToken, newTrivia: []))
       }
       return [FixIt(message: .removeExtraneousWhitespace, changes: changes)]
+    case .postfixIfConfigNotOnNewline:
+      guard let previousToken = token.previousToken(viewMode: .sourceAccurate) else {
+        return []
+      }
+      return [
+        FixIt(
+          message: .insertNewline,
+          changes: [
+            .replaceTrailingTrivia(
+              token: previousToken,
+              newTrivia: previousToken.trailingTrivia + .newlines(1) + previousToken.indentationOfLine
+            )
+          ]
+        )
+      ]
     case .spaceAtEndOfRegexLiteral:
       if let regexLiteral = token.regexParent {
         // wouldn't suggest `insertBackslash` because the potential presence of (?x) somewhere preceding the trailing

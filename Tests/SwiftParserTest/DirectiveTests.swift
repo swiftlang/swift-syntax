@@ -86,6 +86,85 @@ final class DirectiveTests: ParserTestCase {
     )
   }
 
+  func testPostfixIfConfigExpressionOnSameLine() {
+    assertParse(
+      """
+      func f() {
+        foo 1️⃣#if CONFIG
+          .bar()
+        #endif
+      }
+      """,
+      substructure: PostfixIfConfigExprSyntax(
+        base: DeclReferenceExprSyntax(baseName: .identifier("foo")),
+        config: IfConfigDeclSyntax(
+          clauses: [
+            IfConfigClauseSyntax(
+              poundKeyword: .poundIfToken(),
+              condition: DeclReferenceExprSyntax(baseName: .identifier("CONFIG")),
+              elements: .postfixExpression(
+                ExprSyntax(
+                  FunctionCallExprSyntax(callee: MemberAccessExprSyntax(name: "bar"))
+                )
+              )
+            )
+          ]
+        )
+      ),
+      diagnostics: [
+        DiagnosticSpec(
+          message: "consecutive statements on a line must be separated by a newline",
+          fixIts: ["insert newline"]
+        )
+      ],
+      fixedSource: """
+        func f() {
+          foo\u{20}
+          #if CONFIG
+            .bar()
+          #endif
+        }
+        """
+    )
+
+    // A suffix inside of the `#if` has to follow the same rule.
+    assertParse(
+      """
+      foo
+        #if CONFIG1
+        .bar() 1️⃣#if CONFIG2
+        .baz()
+        #endif
+        #endif
+      """,
+      diagnostics: [
+        DiagnosticSpec(
+          message: "consecutive statements on a line must be separated by a newline",
+          fixIts: ["insert newline"]
+        )
+      ],
+      fixedSource: """
+        foo
+          #if CONFIG1
+          .bar()\u{20}
+          #if CONFIG2
+          .baz()
+          #endif
+          #endif
+        """
+    )
+
+    // A newline inside of a comment starts a new line.
+    assertParse(
+      """
+      foo /*
+      */ #if CONFIG
+        .bar()
+      #endif
+      """
+    )
+  }
+
   func testSourceLocation() {
     assertParse(
       """

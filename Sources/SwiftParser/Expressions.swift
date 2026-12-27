@@ -806,7 +806,9 @@ extension Parser {
   ) -> RawExprSyntax {
     precondition(self.at(.poundIf))
 
-    let config = self.parsePoundIfDirective { parser in
+    let config = self.parsePoundIfDirective(
+      poundIfDiagnostic: self.atStartOfLine ? nil : .postfixIfConfigNotOnNewline
+    ) { parser in
       let head: RawExprSyntax
       if parser.at(.period) {
         head = parser.parseDottedExpressionSuffix(nil)

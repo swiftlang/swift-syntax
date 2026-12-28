@@ -1583,6 +1583,26 @@ public class ParseDiagnosticsGenerator: SyntaxAnyVisitor {
     return .visitChildren
   }
 
+  public override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
+    if shouldSkip(node) {
+      return .skipChildren
+    }
+    // `func .<T>(x: T)`
+    if node.name.isMissing,
+      case .binaryOperator = node.name.tokenKind,
+      let unexpected = node.unexpectedBetweenFuncKeywordAndName,
+      let reservedToken = unexpected.onlyPresentToken(where: { _ in true })
+    {
+      addDiagnostic(
+        unexpected,
+        TokensNotAllowedInOperatorName(tokens: [reservedToken]),
+        highlights: [Syntax(unexpected)],
+        handledNodes: [unexpected.id, node.name.id]
+      )
+    }
+    return .visitChildren
+  }
+
   public override func visit(_ node: FunctionParameterSyntax) -> SyntaxVisitorContinueKind {
     if shouldSkip(node) {
       return .skipChildren

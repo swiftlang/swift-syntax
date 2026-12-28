@@ -1364,6 +1364,21 @@ extension Parser {
 }
 
 extension Parser {
+  /// If `name` is a token that is reserved by the language and can't be used as the name of an operator, returns the
+  /// kind of that token.
+  ///
+  /// The lexer never produces an operator token for these names, but they can be left over after splitting a trailing
+  /// `<` from an operator token.
+  private func reservedTokenKind(forOperatorName name: SyntaxText) -> RawTokenKind? {
+    switch name {
+    case ".": return .period
+    case "=": return .equal
+    case "?": return .infixQuestionMark
+    case "->": return .arrow
+    default: return nil
+    }
+  }
+
   mutating func parseFuncDeclaration(
     _ attrs: DeclAttributes,
     _ handle: RecoveryConsumptionHandle
@@ -1380,8 +1395,15 @@ extension Parser {
       if !currentToken.isEditorPlaceholder && name.hasSuffix("<") && self.peek(isAt: .identifier, .keyword(.let)) {
         name = SyntaxText(rebasing: name.dropLast())
       }
-      unexpectedBeforeIdentifier = nil
-      identifier = self.consumePrefix(name, as: .binaryOperator)
+      if let reservedTokenKind = self.reservedTokenKind(forOperatorName: name) {
+        // Without the '<', the name is a reserved token instead of an operator, e.g. 'func .<T>(x: T) {}'.
+        let reservedToken = self.consumePrefix(name, as: reservedTokenKind)
+        unexpectedBeforeIdentifier = RawUnexpectedNodesSyntax([reservedToken], arena: self.arena)
+        identifier = self.missingToken(.binaryOperator)
+      } else {
+        unexpectedBeforeIdentifier = nil
+        identifier = self.consumePrefix(name, as: .binaryOperator)
+      }
       unexpectedAfterIdentifier = nil
     } else {
       (unexpectedBeforeIdentifier, identifier) = self.expectIdentifier(keywordRecovery: true)

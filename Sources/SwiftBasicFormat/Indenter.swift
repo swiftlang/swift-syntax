@@ -10,7 +10,7 @@
 //
 //===----------------------------------------------------------------------===//
 
-public import SwiftSyntax
+@_spi(RawSyntax) public import SwiftSyntax
 
 extension SyntaxProtocol {
   /// Indent this node’s lines by the provided amount.
@@ -27,53 +27,67 @@ extension SyntaxProtocol {
 
 private class Indenter: SyntaxRewriter {
   private let indentation: Trivia
+  @exclusivity(unchecked)
   private var shouldIndent: Bool
+  /// Holds the tokens whose trivia changed. Tokens whose trivia doesn't change
+  /// are returned as they are, so the rewriter keeps their subtrees.
+  private let arena = RawSyntaxArena()
 
   init(indentation: Trivia, indentFirstLine: Bool) {
     self.indentation = indentation
     self.shouldIndent = indentFirstLine
-  }
-
-  private func indentationIfNeeded() -> [TriviaPiece] {
-    if shouldIndent {
-      shouldIndent = false
-      return indentation.pieces
-    } else {
-      return []
-    }
+    super.init(rawAllocationArena: arena)
   }
 
   private func indentAfterNewlines(_ content: String) -> String {
     content.split(separator: "\n").joined(separator: "\n" + indentation.description)
   }
 
-  private func indent(_ trivia: Trivia, skipEmpty: Bool) -> Trivia {
-    if skipEmpty, trivia.isEmpty { return trivia }
+  /// The indented `trivia`, or `nil` if indenting doesn't change it.
+  private func indent(_ trivia: Trivia, skipEmpty: Bool) -> Trivia? {
+    if skipEmpty, trivia.isEmpty { return nil }
 
-    var result: [TriviaPiece] = []
-    // most times, we won’t have anything to insert so this will
-    // reserve enough space
-    result.reserveCapacity(trivia.count)
+    // Only allocated once the first piece changes.
+    var result: [TriviaPiece]? = nil
+    func appendIndentationIfNeeded(before index: Int) {
+      guard shouldIndent else { return }
+      shouldIndent = false
+      if indentation.isEmpty { return }
+      if result == nil {
+        result = []
+        // most times, we won’t have anything to insert so this will
+        // reserve enough space
+        result!.reserveCapacity(trivia.count + indentation.count)
+        result!.append(contentsOf: trivia.pieces[0..<index])
+      }
+      result!.append(contentsOf: indentation.pieces)
+    }
+    func append(_ piece: TriviaPiece, original: TriviaPiece, at index: Int) {
+      if result == nil, piece != original {
+        result = Array(trivia.pieces[0..<index])
+      }
+      result?.append(piece)
+    }
 
-    for piece in trivia.pieces {
-      result.append(contentsOf: indentationIfNeeded())
+    for (index, piece) in trivia.pieces.enumerated() {
+      appendIndentationIfNeeded(before: index)
       switch piece {
       case .newlines, .carriageReturns, .carriageReturnLineFeeds:
         shouldIndent = true
         // style decision: don’t indent totally blank lines
-        result.append(piece)
-      case .blockComment(let content):
-        result.append(.blockComment(indentAfterNewlines(content)))
-      case .docBlockComment(let content):
-        result.append(.docBlockComment(indentAfterNewlines(content)))
-      case .unexpectedText(let content):
-        result.append(.unexpectedText(indentAfterNewlines(content)))
+        append(piece, original: piece, at: index)
+      case .blockComment(let content) where content.utf8.contains(UInt8(ascii: "\n")):
+        append(.blockComment(indentAfterNewlines(content)), original: piece, at: index)
+      case .docBlockComment(let content) where content.utf8.contains(UInt8(ascii: "\n")):
+        append(.docBlockComment(indentAfterNewlines(content)), original: piece, at: index)
+      case .unexpectedText(let content) where content.utf8.contains(UInt8(ascii: "\n")):
+        append(.unexpectedText(indentAfterNewlines(content)), original: piece, at: index)
       default:
-        result.append(piece)
+        append(piece, original: piece, at: index)
       }
     }
-    result.append(contentsOf: indentationIfNeeded())
-    return Trivia(pieces: result)
+    appendIndentationIfNeeded(before: trivia.count)
+    return result.map(Trivia.init(pieces:))
   }
 
   override func visit(_ token: TokenSyntax) -> TokenSyntax {
@@ -82,19 +96,29 @@ private class Indenter: SyntaxRewriter {
     // compute this before indenting the trailing trivia since the
     // newline here is before the start of the trailing trivia (since
     // it is part of the string’s value)
-    if case .stringSegment(let content) = token.tokenKind,
+    if token.rawTokenKind == .stringSegment,
+      case .stringSegment(let content) = token.tokenKind,
       let last = content.last,
       last.isNewline
     {
       shouldIndent = true
     }
 
-    return
-      token
-      .with(\.leadingTrivia, indentedLeadingTrivia)
-      // source files as parsed can’t have anything requiring indentation
-      // here, but it’s easy to do `.with(\.trailingTrivia, .newline)` so
-      // we should still check if there’s something to indent.
-      .with(\.trailingTrivia, indent(token.trailingTrivia, skipEmpty: true))
+    // source files as parsed can’t have anything requiring indentation
+    // here, but it’s easy to do `.with(\.trailingTrivia, .newline)` so
+    // we should still check if there’s something to indent.
+    let indentedTrailingTrivia = indent(token.trailingTrivia, skipEmpty: true)
+
+    if indentedLeadingTrivia == nil && indentedTrailingTrivia == nil {
+      return token
+    }
+    var raw = token.raw
+    if let indentedLeadingTrivia, let replaced = raw.withLeadingTrivia(indentedLeadingTrivia, arena: arena) {
+      raw = replaced
+    }
+    if let indentedTrailingTrivia, let replaced = raw.withTrailingTrivia(indentedTrailingTrivia, arena: arena) {
+      raw = replaced
+    }
+    return Syntax(raw: raw, rawNodeArena: arena).cast(TokenSyntax.self)
   }
 }

@@ -48,6 +48,9 @@ open class BasicFormat: SyntaxRewriter {
   /// been visited yet.
   private var previousToken: TokenSyntax? = nil
 
+  /// Holds the tokens whose trivia changed.
+  private var arena = RawSyntaxArena()
+
   /// The number of ancestors that are `StringLiteralExprSyntax`.
   private var stringLiteralNestingLevel = 0
 
@@ -76,6 +79,7 @@ open class BasicFormat: SyntaxRewriter {
     indentationStack = [indentationStack.first!]
     anchorPoints = [:]
     previousToken = nil
+    arena = RawSyntaxArena()
     stringLiteralNestingLevel = 0
   }
 
@@ -522,8 +526,10 @@ open class BasicFormat: SyntaxRewriter {
       return false
     }()
 
-    var leadingTrivia = token.leadingTrivia
-    var trailingTrivia = token.trailingTrivia
+    let originalLeadingTrivia = token.leadingTrivia
+    let originalTrailingTrivia = token.trailingTrivia
+    var leadingTrivia = originalLeadingTrivia
+    var trailingTrivia = originalTrailingTrivia
 
     /// This token's trailing trivia + any spaces or tabs at the start of the
     /// next token's leading trivia.
@@ -639,12 +645,18 @@ open class BasicFormat: SyntaxRewriter {
       isBeforeNewline: nextTokenWillStartWithNewline
     )
 
-    var result = token.detached
-    if leadingTrivia != result.leadingTrivia {
-      result = result.with(\.leadingTrivia, leadingTrivia)
+    // Change the raw token instead of using the setters of `TokenSyntax`, which
+    // make a new tree with an arena of its own for each change.
+    var result = token
+    var raw = token.raw
+    if leadingTrivia != originalLeadingTrivia {
+      raw = raw.withLeadingTrivia(leadingTrivia, arena: arena) ?? raw
     }
-    if trailingTrivia != result.trailingTrivia {
-      result = result.with(\.trailingTrivia, trailingTrivia)
+    if trailingTrivia != originalTrailingTrivia {
+      raw = raw.withTrailingTrivia(trailingTrivia, arena: arena) ?? raw
+    }
+    if raw.id != token.raw.id {
+      result = Syntax(raw: raw, rawNodeArena: arena).cast(TokenSyntax.self)
     }
     if let transformedTokenText {
       let newKind = TokenKind.fromRaw(kind: token.tokenKind.decomposeToRaw().rawKind, text: transformedTokenText)

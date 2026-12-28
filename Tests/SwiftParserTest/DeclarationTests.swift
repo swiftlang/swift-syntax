@@ -3813,4 +3813,54 @@ final class DeclarationTests: ParserTestCase {
       ]
     )
   }
+
+  func testReservedTokenAsOperatorFunctionNameBeforeGenericParameters() {
+    for reservedToken in [".", "=", "?", "->"] {
+      assertParse(
+        "func 1️⃣\(reservedToken)<T>(a: T, b: T) {}",
+        diagnostics: [
+          DiagnosticSpec(message: "'\(reservedToken)' is not allowed in operator names", highlight: reservedToken)
+        ]
+      )
+    }
+
+    assertParse(
+      "func 1️⃣.<let N: Int>(a: Int) {}",
+      diagnostics: [
+        DiagnosticSpec(message: "'.' is not allowed in operator names")
+      ]
+    )
+  }
+
+  func testReservedTokenAsOperatorFunctionNameKeepsGenericParameters() {
+    assertParse(
+      "func 1️⃣.<T>() {}",
+      substructure: FunctionDeclSyntax(
+        funcKeyword: .keyword(.func),
+        UnexpectedNodesSyntax([TokenSyntax.periodToken()]),
+        name: .binaryOperator("", presence: .missing),
+        genericParameterClause: GenericParameterClauseSyntax(
+          parameters: GenericParameterListSyntax([GenericParameterSyntax(name: .identifier("T"))])
+        ),
+        signature: FunctionSignatureSyntax(
+          parameterClause: FunctionParameterClauseSyntax(parameters: FunctionParameterListSyntax([]))
+        ),
+        body: CodeBlockSyntax(statements: CodeBlockItemListSyntax([]))
+      ),
+      diagnostics: [
+        DiagnosticSpec(message: "'.' is not allowed in operator names")
+      ]
+    )
+  }
+
+  func testValidOperatorFunctionNameBeforeGenericParameters() {
+    // '&' is only reserved as a prefix operator.
+    for name in ["...", "..<", ".+", "..", "==", "->>", "??", "&", "!", "<"] {
+      assertParse(
+        "func 1️⃣\(name)<T>(a: T, b: T) {}",
+        substructure: TokenSyntax.binaryOperator(name),
+        substructureAfterMarker: "1️⃣"
+      )
+    }
+  }
 }

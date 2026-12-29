@@ -184,42 +184,35 @@ open class BasicFormat: SyntaxRewriter {
 
   /// Whether a leading newline on `token` should be added.
   open func requiresIndent(_ node: some SyntaxProtocol) -> Bool {
-    guard let keyPath = node.keyPathInParent else {
-      return false
+    return switch node.parent?.as(SyntaxEnum.self) {
+    case .accessorBlock(let parent): node.isSame(as: parent.accessors)
+    case .arrayExpr(let parent): node.isSame(as: parent.elements)
+    case .closureExpr(let parent): node.isSame(as: parent.statements)
+    case .closureParameterClause(let parent): node.isSame(as: parent.parameters)
+    case .codeBlock(let parent): node.isSame(as: parent.statements)
+    case .dictionaryElement(let parent): node.isSame(as: parent.value)
+    case .dictionaryExpr(let parent): node.isSame(as: parent.content)
+    case .enumCaseParameterClause(let parent): node.isSame(as: parent.parameters)
+    case .functionCallExpr(let parent): node.isSame(as: parent.arguments)
+    case .functionType(let parent): node.isSame(as: parent.parameters)
+    case .memberBlock(let parent): node.isSame(as: parent.members)
+    case .functionParameterClause(let parent): node.isSame(as: parent.parameters)
+    case .switchCase(let parent): node.isSame(as: parent.statements)
+    case .tupleExpr(let parent): node.isSame(as: parent.elements)
+    case .tupleType(let parent): node.isSame(as: parent.elements)
+    default: false
     }
-    switch keyPath {
-    case \AccessorBlockSyntax.accessors:
-      return true
-    case \ArrayExprSyntax.elements:
-      return true
-    case \ClosureExprSyntax.statements:
-      return true
-    case \ClosureParameterClauseSyntax.parameters:
-      return true
-    case \CodeBlockSyntax.statements:
-      return true
-    case \DictionaryElementSyntax.value:
-      return true
-    case \DictionaryExprSyntax.content:
-      return true
-    case \EnumCaseParameterClauseSyntax.parameters:
-      return true
-    case \FunctionCallExprSyntax.arguments:
-      return true
-    case \FunctionTypeSyntax.parameters:
-      return true
-    case \MemberDeclBlockSyntax.members:
-      return true
-    case \ParameterClauseSyntax.parameters:
-      return true
-    case \SwitchCaseSyntax.statements:
-      return true
-    case \TupleExprSyntax.elements:
-      return true
-    case \TupleTypeSyntax.elements:
-      return true
-    default:
-      return false
+  }
+
+  /// Whether `node` is an expression that is parsed with `ExprFlavor.stmtCondition`.
+  private final func isStmtCondition(_ node: some SyntaxProtocol) -> Bool {
+    return switch node.parent?.as(SyntaxEnum.self) {
+    case .catchItem(let parent): node.isSame(as: parent.pattern)
+    case .conditionElement(let parent): node.isSame(as: parent.condition)
+    case .expressionPattern(let parent): node.isSame(as: parent.expression)
+    case .forStmt(let parent): node.isSame(as: parent.sequence) || node.isSame(as: parent.whereClause)
+    case .switchExpr(let parent): node.isSame(as: parent.subject)
+    default: false
     }
   }
 
@@ -230,22 +223,10 @@ open class BasicFormat: SyntaxRewriter {
   /// as a closure or if it gets interpreted as the statements body. We should
   /// thus be conservative and not add a newline after the `{` in `BasicFormat`.
   private func isLeftBraceOfClosureInStmtConditionExpr(_ token: TokenSyntax?) -> Bool {
-    guard let token, token.keyPathInParent == \ClosureExprSyntax.leftBrace else {
+    guard let token, let closure = token.parent?.as(ClosureExprSyntax.self), token.isSame(as: closure.leftBrace) else {
       return false
     }
-    return token.ancestorOrSelf(mapping: {
-      switch $0.keyPathInParent {
-      case \CatchItemSyntax.pattern,
-        \ConditionElementSyntax.condition,
-        \ExpressionPatternSyntax.expression,
-        \ForStmtSyntax.sequence,
-        \ForStmtSyntax.whereClause,
-        \SwitchExprSyntax.subject:
-        return $0
-      default:
-        return nil
-      }
-    }) != nil
+    return token.ancestorOrSelf(mapping: { isStmtCondition($0) ? $0 : nil }) != nil
   }
 
   open func requiresNewline(between first: TokenSyntax?, and second: TokenSyntax?) -> Bool {
@@ -271,11 +252,8 @@ open class BasicFormat: SyntaxRewriter {
         if let ancestorsParent = ancestor.parent, childrenSeparatedByNewline(ancestorsParent) {
           return true
         }
-        switch ancestor.keyPathInParent {
-        case \IfConfigClauseSyntax.elements:
+        if let clause = ancestor.parent?.as(IfConfigClauseSyntax.self), ancestor.isSame(as: clause.elements) {
           return true
-        default:
-          break
         }
       }
     }
@@ -296,6 +274,39 @@ open class BasicFormat: SyntaxRewriter {
       return true
     default:
       return false
+    }
+  }
+
+  /// Whether `token` is the colon of a ternary expression, which is separated from the previous token by whitespace.
+  private final func isTernaryColon(_ token: TokenSyntax) -> Bool {
+    return switch token.parent?.as(SyntaxEnum.self) {
+    case .ternaryExpr(let parent): token.isSame(as: parent.colon)
+    case .unresolvedTernaryExpr(let parent): token.isSame(as: parent.colon)
+    default: false
+    }
+  }
+
+  /// Whether `token` is a left parenthesis that may be separated from the previous token by whitespace.
+  private final func isStandaloneLeftParen(_ token: TokenSyntax) -> Bool {
+    return switch token.parent?.as(SyntaxEnum.self) {
+    case .closureParameterClause(let parent): token.isSame(as: parent.leftParen)
+    case .functionType(let parent): token.isSame(as: parent.leftParen)
+    case .tupleExpr(let parent): token.isSame(as: parent.leftParen)
+    case .tuplePattern(let parent): token.isSame(as: parent.leftParen)
+    case .tupleType(let parent): token.isSame(as: parent.leftParen)
+    default: false
+    }
+  }
+
+  /// Whether `token` is never followed by whitespace because of its role in its parent.
+  private final func isNeverFollowedByWhitespace(_ token: TokenSyntax) -> Bool {
+    return switch token.parent?.as(SyntaxEnum.self) {
+    case .expressionSegment(let parent): token.isSame(as: parent.backslash) || token.isSame(as: parent.rightParen)
+    case .declNameArgument(let parent): token.isSame(as: parent.colon)
+    case .simpleStringLiteralExpr(let parent): token.isSame(as: parent.openingQuote)
+    case .stringLiteralExpr(let parent): token.isSame(as: parent.openingQuote)
+    case .regexLiteralExpr(let parent): token.isSame(as: parent.openingSlash)
+    default: false
     }
   }
 
@@ -362,11 +373,7 @@ open class BasicFormat: SyntaxRewriter {
       (nil, _):
       return false
     case (_, .colon):
-      switch second?.keyPathInParent {
-      case \TernaryExprSyntax.colon,
-        \UnresolvedTernaryExprSyntax.colon:
-        break
-      default:
+      if let second, !isTernaryColon(second) {
         return false
       }
     case (.leftAngle, _) where second?.tokenKind != .rightAngle:
@@ -376,14 +383,7 @@ open class BasicFormat: SyntaxRewriter {
       // `<` and `>` need to be separated by a space because otherwise they become an operator
       return false
     case (_, .leftParen):
-      switch second?.keyPathInParent {
-      case \ClosureParameterClauseSyntax.leftParen,
-        \FunctionTypeSyntax.leftParen,
-        \TupleExprSyntax.leftParen,
-        \TuplePatternSyntax.leftParen,
-        \TupleTypeSyntax.leftParen:
-        break
-      default:
+      if let second, !isStandaloneLeftParen(second) {
         return false
       }
 
@@ -391,16 +391,8 @@ open class BasicFormat: SyntaxRewriter {
       break
     }
 
-    switch first?.keyPathInParent {
-    case \ExpressionSegmentSyntax.backslash,
-      \ExpressionSegmentSyntax.rightParen,
-      \DeclNameArgumentSyntax.colon,
-      \SimpleStringLiteralExprSyntax.openingQuote,
-      \StringLiteralExprSyntax.openingQuote,
-      \RegexLiteralExprSyntax.openingSlash:
+    if let first, isNeverFollowedByWhitespace(first) {
       return false
-    default:
-      break
     }
 
     return true
@@ -654,6 +646,13 @@ open class BasicFormat: SyntaxRewriter {
       result = result.with(\.presence, transformedTokenPresence)
     }
     return result
+  }
+}
+
+fileprivate extension SyntaxProtocol {
+  /// Whether this is the same node in the same tree as `other`.
+  func isSame(as other: (some SyntaxProtocol)?) -> Bool {
+    return self.id == other?.id
   }
 }
 

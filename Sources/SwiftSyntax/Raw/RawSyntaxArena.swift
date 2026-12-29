@@ -51,7 +51,11 @@ public class RawSyntaxArena {
   /// If the syntax tree that’s allocated in this arena references nodes from
   /// other arenas, `childRefs` contains references to the arenas. Child arenas
   /// are retained in `addChild()` and are released in `deinit`.
-  private var childRefs: Set<RawSyntaxArenaRef>
+  // Most arenas have at most two children.
+  // `@exclusivity(unchecked)`: an arena is used by one thread at a time, and
+  // inserting an arena reference doesn't access this arena again.
+  @exclusivity(unchecked)
+  private var childRefs: SmallSet2<RawSyntaxArenaRef>
 
   #if DEBUG || SWIFTSYNTAX_ENABLE_ASSERTIONS
   /// Whether or not this arena has been added to other arenas as a child.
@@ -73,7 +77,7 @@ public class RawSyntaxArena {
 
   fileprivate init(slabSize: Int) {
     self.allocator = BumpPtrAllocator(initialSlabSize: slabSize)
-    self.childRefs = []
+    self.childRefs = SmallSet2()
     #if DEBUG || SWIFTSYNTAX_ENABLE_ASSERTIONS
     self._hasParent = UnsafeMutableRawPointer(swiftsyntax_atomic_bool_create(false))
     #endif
@@ -158,7 +162,7 @@ public class RawSyntaxArena {
     )
     #endif
 
-    if childRefs.insert(otherRef).inserted {
+    if childRefs.insert(otherRef) {
       otherRef.retain()
       #if DEBUG || SWIFTSYNTAX_ENABLE_ASSERTIONS
       otherRef.setHasParent(true)

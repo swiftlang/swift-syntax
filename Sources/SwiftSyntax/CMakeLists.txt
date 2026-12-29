@@ -19,6 +19,7 @@ add_swift_syntax_library(SwiftSyntax
   Identifier.swift
   MemoryLayout.swift
   MissingNodeInitializers.swift
+  SmallSet2.swift
   SourceEdit.swift
   SourceLength.swift
   SourceLocation.swift

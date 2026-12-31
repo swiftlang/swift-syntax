@@ -393,8 +393,10 @@ final class SyntaxDataArena: @unchecked Sendable {
   private let _mutex: UnsafeMutableRawPointer?
   private func mutex() -> PlatformMutex { PlatformMutex(opaque: self._mutex) }
 
-  /// Allocator.
-  private let allocator: BumpPtrAllocator
+  /// Allocator, stored inline rather than as a ``BumpPtrAllocator`` object to
+  /// save an allocation per arena. Mutated only while `mutex` is held.
+  @exclusivity(unchecked)
+  private var allocator: BumpPtrAllocatorStorage
 
   /// Retaining reference to the arena of the _root_ ``RawSyntax``
   private let rawArena: RetainedRawSyntaxArena
@@ -406,15 +408,17 @@ final class SyntaxDataArena: @unchecked Sendable {
     precondition(rawNodeArena == raw.arenaReference)
 
     self._mutex = PlatformMutex.create().opaque
-    self.allocator = BumpPtrAllocator(initialSlabSize: Self.slabSize(for: raw))
+    var allocator = BumpPtrAllocatorStorage(initialSlabSize: Self.slabSize(for: raw))
+    self.root = Self.createDataImpl(allocator: &allocator, raw: raw, parent: nil, absoluteInfo: .forRoot(raw))
+    self.allocator = allocator
     self.rawArena = rawNodeArena
-    self.root = Self.createDataImpl(allocator: allocator, raw: raw, parent: nil, absoluteInfo: .forRoot(raw))
   }
 
   deinit {
     // Debug print for re-evaluating `slabSize(for:)`
     // print("nodeCount: \(root.pointee.raw.totalNodes), slabSize: \(Self.slabSize(for: root.pointee.raw)), allocated: \(allocator.totalByteSizeAllocated), overflowed: \(Self.slabSize(for: root.pointee.raw) < allocator.totalByteSizeAllocated)")
     self.mutex().destroy()
+    allocator.deallocateAll()
   }
 
   /// Return the childen data of the given node.
@@ -473,7 +477,7 @@ final class SyntaxDataArena: @unchecked Sendable {
     func place(_ raw: RawSyntax?) {
       if let raw {
         ptr.initialize(
-          to: Self.createDataImpl(allocator: self.allocator, raw: raw, parent: parent, absoluteInfo: absoluteInfo)
+          to: Self.createDataImpl(allocator: &self.allocator, raw: raw, parent: parent, absoluteInfo: absoluteInfo)
         )
       } else {
         ptr.initialize(to: nil)
@@ -490,7 +494,7 @@ final class SyntaxDataArena: @unchecked Sendable {
       // one nor the mapping to the positions the tree describes.
       for raw in layoutView.elements {
         ptr.initialize(
-          to: Self.createDataImpl(allocator: self.allocator, raw: raw, parent: parent, absoluteInfo: absoluteInfo)
+          to: Self.createDataImpl(allocator: &self.allocator, raw: raw, parent: parent, absoluteInfo: absoluteInfo)
         )
         absoluteInfo = absoluteInfo.advancedBySibling(raw)
         ptr += 1
@@ -541,7 +545,7 @@ final class SyntaxDataArena: @unchecked Sendable {
 
   /// Allocate and initialize `SyntaxData` with the trailing pointer storage for the references to the children.
   private static func createDataImpl(
-    allocator: BumpPtrAllocator,
+    allocator: inout BumpPtrAllocatorStorage,
     raw: RawSyntax,
     parent: SyntaxDataReference?,
     absoluteInfo: AbsoluteSyntaxInfo

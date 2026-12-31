@@ -45,8 +45,11 @@ private import _SwiftSyntaxCShims
 /// when worked with at that level.
 @_spi(RawSyntax)
 public class RawSyntaxArena {
-  /// Bump-pointer allocator for all "intern" methods.
-  fileprivate let allocator: BumpPtrAllocator
+  /// Bump-pointer allocator for all "intern" methods, stored inline rather
+  /// than as a ``BumpPtrAllocator`` object to save an allocation per arena.
+  // `@exclusivity(unchecked)`: an arena is used by one thread at a time.
+  @exclusivity(unchecked)
+  private final var allocator: BumpPtrAllocatorStorage
 
   /// If the syntax tree that’s allocated in this arena references nodes from
   /// other arenas, `childRefs` contains references to the arenas. Child arenas
@@ -72,7 +75,7 @@ public class RawSyntaxArena {
   }
 
   fileprivate init(slabSize: Int) {
-    self.allocator = BumpPtrAllocator(initialSlabSize: slabSize)
+    self.allocator = BumpPtrAllocatorStorage(initialSlabSize: slabSize)
     self.childRefs = []
     #if DEBUG || SWIFTSYNTAX_ENABLE_ASSERTIONS
     self._hasParent = UnsafeMutableRawPointer(swiftsyntax_atomic_bool_create(false))
@@ -80,6 +83,7 @@ public class RawSyntaxArena {
   }
 
   deinit {
+    allocator.deallocateAll()
     for child in childRefs {
       child.release()
     }
